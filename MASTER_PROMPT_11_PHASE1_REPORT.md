@@ -127,7 +127,7 @@ Recorded in the commit message / follow-up after clean rebuild. Corrupted prior 
 
 ## 17. Local Git commit hash
 
-Filled after local commit (no push).
+145cb57d34fd16e172d0f6613a8ba8dd87384982
 
 ## 18. Production / `smt_dev` confirmation
 
