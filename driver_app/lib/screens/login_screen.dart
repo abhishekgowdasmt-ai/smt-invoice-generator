@@ -342,6 +342,10 @@ class _LoginScreenState extends State<LoginScreen> {
                                           ),
                                   child: const Text('Resend OTP'),
                                 ),
+                              TextButton(
+                                onPressed: auth.busy ? null : () => auth.backToRoleSelect(),
+                                child: const Text('Back to role select'),
+                              ),
                             ],
                           ),
                         ),

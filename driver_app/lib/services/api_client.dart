@@ -24,6 +24,8 @@ class ApiClient {
   final String baseUrl;
   String? _token;
 
+  String? get currentToken => _token;
+
   void setToken(String? token) {
     _token = token;
   }

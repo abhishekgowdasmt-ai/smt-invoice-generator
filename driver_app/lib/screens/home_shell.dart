@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../config/app_config.dart';
+import '../state/auth_controller.dart';
 import '../state/driver_controller.dart';
 import 'dashboard_screen.dart';
 import 'duties_screen.dart';
@@ -48,6 +49,13 @@ class _HomeShellState extends State<HomeShell> {
             Text(titles[index], style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
           ],
         ),
+        actions: [
+          IconButton(
+            tooltip: 'Switch account',
+            onPressed: () => context.read<AuthController>().switchAccount(),
+            icon: const Icon(Icons.swap_horiz),
+          ),
+        ],
       ),
       body: IndexedStack(index: index, children: pages),
       bottomNavigationBar: BottomNavigationBar(

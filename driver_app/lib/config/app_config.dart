@@ -5,5 +5,5 @@ class AppConfig {
   );
 
   static const String appName = 'Shree Maruthi Travels';
-  static const String appSubtitle = 'Driver';
+  static const String appSubtitle = 'SMT Mobile';
 }

@@ -18,11 +18,11 @@ Future<void> main() async {
   final auth = AuthController(apiClient: apiClient, storage: storage, driverApi: driverApi);
   final driver = DriverController(driverApi);
   await auth.restoreSession();
-  runApp(DriverApp(auth: auth, driver: driver));
+  runApp(SmtMobileApp(auth: auth, driver: driver));
 }
 
-class DriverApp extends StatelessWidget {
-  const DriverApp({super.key, required this.auth, required this.driver});
+class SmtMobileApp extends StatelessWidget {
+  const SmtMobileApp({super.key, required this.auth, required this.driver});
 
   final AuthController auth;
   final DriverController driver;
@@ -35,7 +35,7 @@ class DriverApp extends StatelessWidget {
         ChangeNotifierProvider.value(value: driver),
       ],
       child: MaterialApp(
-        title: '${AppConfig.appName} Driver',
+        title: '${AppConfig.appName} ${AppConfig.appSubtitle}',
         theme: AppTheme.light(),
         home: const AppRoot(),
         debugShowCheckedModeBanner: false,
@@ -43,3 +43,6 @@ class DriverApp extends StatelessWidget {
     );
   }
 }
+
+@Deprecated('Use SmtMobileApp')
+typedef DriverApp = SmtMobileApp;

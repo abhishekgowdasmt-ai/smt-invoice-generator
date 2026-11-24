@@ -2409,12 +2409,142 @@ def admin_login():
     }), 410
 
 
+def _mobile_local_login_enabled():
+    """Opt-in for LAN/device local staff login when Google is not configured.
+
+    Web local login remains loopback-only. Mobile may set SMT_MOBILE_LOCAL_LOGIN=yes
+    for authorized allowlist emails on a trusted LAN. Never enable in production
+    with Google disabled without owner approval.
+    """
+    flag = (os.environ.get('SMT_MOBILE_LOCAL_LOGIN') or '').strip().lower()
+    return flag in ('1', 'yes', 'true')
+
+
+def _staff_session_payload(staff, token=None):
+    body = {
+        'success': True,
+        'authenticated': True,
+        'email': staff.get('email'),
+        'role': staff.get('role'),
+        'can_od': staff_auth.can_od(staff),
+        'google_login': staff_auth.google_configured(),
+        'mode': 'supervisor',
+    }
+    if token:
+        body['token'] = token
+    return body
+
+
+def _issue_staff_mobile_session(email):
+    email = (email or '').strip().lower()
+    if email not in staff_auth.staff_emails():
+        return None, ({'success': False, 'message': 'That Gmail is not on the SMT staff list.'}, 403)
+    if _local_identity_rejected(email):
+        return None, ({'success': False, 'message': 'Could not start a staff session for that identity.'}, 403)
+    token = staff_auth.issue_token(email)
+    if not token:
+        return None, ({'success': False, 'message': 'Could not start a staff session.'}, 403)
+    staff = staff_auth.read_token(token)
+    if not staff:
+        return None, ({'success': False, 'message': 'Could not start a staff session.'}, 403)
+    return _staff_session_payload(staff, token=token), None
+
+
+@app.route('/api/admin/mobile/login-options', methods=['GET'])
+def api_admin_mobile_login_options():
+    """Public discovery for SMT Mobile supervisor sign-in (no secrets)."""
+    google = staff_auth.google_configured()
+    local_ok = (not google) and (_is_loopback() or _mobile_local_login_enabled())
+    payload = {
+        'success': True,
+        'google_login': google,
+        'local_login': local_ok,
+        'message': (
+            'Choose an approved SMT staff account.'
+            if local_ok
+            else (
+                'Use Google Sign-In with an approved SMT Gmail.'
+                if google
+                else 'Supervisor mobile login is not configured on this host.'
+            )
+        ),
+    }
+    if local_ok:
+        payload['local_staff'] = sorted(staff_auth.staff_emails())
+    return jsonify(payload)
+
+
+@app.route('/api/admin/mobile/local-login', methods=['POST'])
+def api_admin_mobile_local_login():
+    """JSON staff session for SMT Mobile when Google is not configured.
+
+    Mirrors /admin/local-login allowlist + identity checks. Returns a Bearer token
+    (staff_auth already accepts Authorization: Bearer). Does not create accounts.
+    """
+    if staff_auth.google_configured():
+        return jsonify({
+            'success': False,
+            'message': 'Local staff sign-in is disabled while Google Sign-In is configured.',
+        }), 403
+    if not (_is_loopback() or _mobile_local_login_enabled()):
+        return jsonify({
+            'success': False,
+            'message': (
+                'Local staff sign-in is only available on loopback, or when '
+                'SMT_MOBILE_LOCAL_LOGIN=yes is set for trusted LAN testing.'
+            ),
+        }), 403
+    payload = request.get_json(silent=True) or {}
+    email = (payload.get('email') or '').strip().lower()
+    session, error = _issue_staff_mobile_session(email)
+    if error:
+        body, status = error
+        return jsonify(body), status
+    return jsonify(session)
+
+
+@app.route('/api/admin/mobile/google', methods=['POST'])
+def api_admin_mobile_google():
+    """Exchange a Google ID token for a staff Bearer session (allowlist only)."""
+    if not staff_auth.google_configured():
+        return jsonify({
+            'success': False,
+            'message': 'Google Sign-In is not configured on this host.',
+        }), 503
+    payload = request.get_json(silent=True) or {}
+    id_token = (payload.get('id_token') or payload.get('credential') or '').strip()
+    if not id_token:
+        return jsonify({'success': False, 'message': 'Google ID token is required.'}), 400
+    try:
+        import requests as _requests
+        info = _requests.get(
+            'https://oauth2.googleapis.com/tokeninfo',
+            params={'id_token': id_token},
+            timeout=20,
+        ).json()
+    except Exception:
+        return jsonify({'success': False, 'message': 'Could not verify Google sign-in.'}), 503
+    email = str(info.get('email') or '').strip().lower()
+    aud = str(info.get('aud') or '').strip()
+    expected_aud = (os.environ.get('GOOGLE_CLIENT_ID') or '').strip()
+    email_verified = str(info.get('email_verified') or info.get('verified_email') or '').lower()
+    if not email or email_verified in ('false', '0'):
+        return jsonify({'success': False, 'message': 'Google did not return a verified email.'}), 403
+    if expected_aud and aud and aud != expected_aud:
+        return jsonify({'success': False, 'message': 'Google token audience was rejected.'}), 403
+    session, error = _issue_staff_mobile_session(email)
+    if error:
+        body, status = error
+        return jsonify(body), status
+    return jsonify(session)
+
+
 @app.route('/api/admin/me', methods=['GET'])
 def admin_me():
     staff = accepted_staff()
     if not staff:
         payload = {'authenticated': False, 'google_login': staff_auth.google_configured()}
-        if not payload['google_login'] and _is_loopback():
+        if not payload['google_login'] and (_is_loopback() or _mobile_local_login_enabled()):
             payload['local_staff'] = sorted(staff_auth.staff_emails())
         return jsonify(payload), 401
     return jsonify({
@@ -2423,6 +2553,8 @@ def admin_me():
         'role': staff.get('role'),
         'can_od': staff_auth.can_od(staff),
         'google_login': staff_auth.google_configured(),
+        'mode': 'supervisor',
+        'success': True,
     })
 
 

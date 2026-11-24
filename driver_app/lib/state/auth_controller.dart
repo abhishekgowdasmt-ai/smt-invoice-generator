@@ -1,48 +1,107 @@
 import 'package:flutter/foundation.dart';
 
 import '../models/driver_profile.dart';
+import '../models/staff_profile.dart';
 import '../services/api_client.dart';
 import '../services/auth_storage.dart';
 import '../services/driver_api.dart';
+import '../services/staff_api.dart';
 
 enum AuthStatus { unknown, signedOut, signedIn }
+
+enum AppRole { none, driver, supervisor }
+
+enum LoginGate { choose, driver, supervisor }
 
 class AuthController extends ChangeNotifier {
   AuthController({
     required ApiClient apiClient,
     required this._storage,
     DriverApi? driverApi,
+    StaffApi? staffApi,
   })  : _apiClient = apiClient,
-        _api = driverApi ?? DriverApi(apiClient);
+        _api = driverApi ?? DriverApi(apiClient),
+        _staffApi = staffApi ?? StaffApi(apiClient);
 
   final ApiClient _apiClient;
   final AuthStorage _storage;
   final DriverApi _api;
+  final StaffApi _staffApi;
 
   AuthStatus status = AuthStatus.unknown;
+  AppRole role = AppRole.none;
+  LoginGate gate = LoginGate.choose;
   DriverProfile? profile;
+  StaffProfile? staffProfile;
   String? errorMessage;
   bool busy = false;
 
   Future<void> restoreSession() async {
+    final mode = await _storage.readMode();
+    if (mode == SessionMode.none) {
+      status = AuthStatus.signedOut;
+      role = AppRole.none;
+      gate = LoginGate.choose;
+      notifyListeners();
+      return;
+    }
     final token = await _storage.readToken();
     if (token == null || token.isEmpty) {
+      await _storage.clear();
       status = AuthStatus.signedOut;
+      role = AppRole.none;
+      gate = LoginGate.choose;
       notifyListeners();
       return;
     }
     _apiClient.setToken(token);
     try {
-      profile = await _api.profile();
+      if (mode == SessionMode.supervisor) {
+        final session = await _staffApi.me();
+        staffProfile = StaffProfile.fromSession(
+          email: session.email,
+          role: session.role,
+          canOd: session.canOd,
+        );
+        profile = null;
+        role = AppRole.supervisor;
+        gate = LoginGate.supervisor;
+      } else {
+        profile = await _api.profile();
+        staffProfile = null;
+        role = AppRole.driver;
+        gate = LoginGate.driver;
+      }
       status = AuthStatus.signedIn;
       errorMessage = null;
     } on ApiException catch (error) {
       await _storage.clear();
       _apiClient.setToken(null);
       profile = null;
+      staffProfile = null;
+      role = AppRole.none;
       status = AuthStatus.signedOut;
+      gate = mode == SessionMode.supervisor ? LoginGate.supervisor : LoginGate.driver;
       errorMessage = error.statusCode == 401 ? null : error.message;
     }
+    notifyListeners();
+  }
+
+  void openDriverLogin() {
+    gate = LoginGate.driver;
+    errorMessage = null;
+    notifyListeners();
+  }
+
+  void openSupervisorLogin() {
+    gate = LoginGate.supervisor;
+    errorMessage = null;
+    notifyListeners();
+  }
+
+  void backToRoleSelect() {
+    gate = LoginGate.choose;
+    errorMessage = null;
     notifyListeners();
   }
 
@@ -52,10 +111,11 @@ class AuthController extends ChangeNotifier {
     notifyListeners();
     try {
       final result = await _api.login(phone, password);
-      return await _completeLogin(result);
+      return await _completeDriverLogin(result);
     } on ApiException catch (error) {
       errorMessage = error.message;
       status = AuthStatus.signedOut;
+      role = AppRole.none;
       busy = false;
       notifyListeners();
       return false;
@@ -85,10 +145,11 @@ class AuthController extends ChangeNotifier {
     notifyListeners();
     try {
       final result = await _api.loginWithOtp(phone, code);
-      return await _completeLogin(result);
+      return await _completeDriverLogin(result);
     } on ApiException catch (error) {
       errorMessage = error.message;
       status = AuthStatus.signedOut;
+      role = AppRole.none;
       busy = false;
       notifyListeners();
       return false;
@@ -120,14 +181,97 @@ class AuthController extends ChangeNotifier {
     }
   }
 
-  Future<bool> _completeLogin(Map<String, dynamic> result) async {
+  Future<Map<String, dynamic>?> supervisorLoginOptions() async {
+    busy = true;
+    errorMessage = null;
+    notifyListeners();
+    try {
+      final result = await _staffApi.loginOptions();
+      busy = false;
+      notifyListeners();
+      return result;
+    } on ApiException catch (error) {
+      errorMessage = error.message;
+      busy = false;
+      notifyListeners();
+      return null;
+    }
+  }
+
+  Future<bool> supervisorLocalLogin(String email) async {
+    busy = true;
+    errorMessage = null;
+    notifyListeners();
+    try {
+      final session = await _staffApi.localLogin(email);
+      await _storage.clear();
+      await _storage.saveStaffToken(session.token);
+      _apiClient.setToken(session.token);
+      staffProfile = StaffProfile.fromSession(
+        email: session.email,
+        role: session.role,
+        canOd: session.canOd,
+      );
+      profile = null;
+      role = AppRole.supervisor;
+      gate = LoginGate.supervisor;
+      status = AuthStatus.signedIn;
+      busy = false;
+      notifyListeners();
+      return true;
+    } on ApiException catch (error) {
+      errorMessage = error.message;
+      status = AuthStatus.signedOut;
+      role = AppRole.none;
+      busy = false;
+      notifyListeners();
+      return false;
+    }
+  }
+
+  Future<bool> supervisorGoogleLogin(String idToken) async {
+    busy = true;
+    errorMessage = null;
+    notifyListeners();
+    try {
+      final session = await _staffApi.googleLogin(idToken);
+      await _storage.clear();
+      await _storage.saveStaffToken(session.token);
+      _apiClient.setToken(session.token);
+      staffProfile = StaffProfile.fromSession(
+        email: session.email,
+        role: session.role,
+        canOd: session.canOd,
+      );
+      profile = null;
+      role = AppRole.supervisor;
+      gate = LoginGate.supervisor;
+      status = AuthStatus.signedIn;
+      busy = false;
+      notifyListeners();
+      return true;
+    } on ApiException catch (error) {
+      errorMessage = error.message;
+      status = AuthStatus.signedOut;
+      role = AppRole.none;
+      busy = false;
+      notifyListeners();
+      return false;
+    }
+  }
+
+  Future<bool> _completeDriverLogin(Map<String, dynamic> result) async {
     final token = result['token'] as String?;
     if (token == null || token.isEmpty) {
       throw ApiException('Login did not return a session token.');
     }
-    await _storage.saveToken(token);
+    await _storage.clear();
+    await _storage.saveDriverToken(token);
     _apiClient.setToken(token);
     profile = await _api.profile();
+    staffProfile = null;
+    role = AppRole.driver;
+    gate = LoginGate.driver;
     status = AuthStatus.signedIn;
     busy = false;
     notifyListeners();
@@ -135,19 +279,36 @@ class AuthController extends ChangeNotifier {
   }
 
   Future<void> logout() async {
-    await _api.logout();
+    final currentRole = role;
+    if (currentRole == AppRole.supervisor) {
+      await _staffApi.logout();
+    } else if (currentRole == AppRole.driver) {
+      await _api.logout();
+    }
     await _storage.clear();
     _apiClient.setToken(null);
     profile = null;
+    staffProfile = null;
+    role = AppRole.none;
     status = AuthStatus.signedOut;
+    gate = LoginGate.choose;
+    errorMessage = null;
     notifyListeners();
   }
 
+  Future<void> switchAccount() async {
+    await logout();
+  }
+
   void handleUnauthorized() {
+    final previousGate = role == AppRole.supervisor ? LoginGate.supervisor : LoginGate.driver;
     _storage.clear();
     _apiClient.setToken(null);
     profile = null;
+    staffProfile = null;
+    role = AppRole.none;
     status = AuthStatus.signedOut;
+    gate = previousGate;
     errorMessage = 'Session expired. Sign in again.';
     notifyListeners();
   }
