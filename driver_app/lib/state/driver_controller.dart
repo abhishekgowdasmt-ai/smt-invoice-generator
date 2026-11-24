@@ -4,11 +4,15 @@ import '../models/driver_profile.dart';
 import '../models/duty.dart';
 import '../services/api_client.dart';
 import '../services/driver_api.dart';
+import '../services/gps_tracker.dart';
+
+// AppNotification + PayoutItem live in driver_profile.dart
 
 class DriverController extends ChangeNotifier {
-  DriverController(this._api);
+  DriverController(this._api) : _gps = GpsTracker(_api);
 
   final DriverApi _api;
+  final GpsTracker _gps;
 
   bool loading = false;
   String? errorMessage;
@@ -23,6 +27,9 @@ class DriverController extends ChangeNotifier {
   List<Duty> duties = [];
   List<PayoutItem> payouts = [];
   String dutyFilter = 'today';
+  Map<String, dynamic>? lastSettlement;
+
+  bool get isTracking => _gps.isRunning;
 
   Future<void> refreshDashboard() async {
     loading = true;
@@ -42,6 +49,11 @@ class DriverController extends ChangeNotifier {
       final active = json['active_trip'];
       activeTrip = active is Map<String, dynamic> ? Duty.fromJson(active) : null;
       notifications = _notes(json['notifications']);
+      if (activeTrip?.hasActiveTrip == true) {
+        await _ensureTracking(activeTrip!.assignmentId);
+      } else if (_gps.isRunning) {
+        await _gps.stop();
+      }
     } on ApiException catch (error) {
       errorMessage = error.message;
     } finally {
@@ -81,11 +93,49 @@ class DriverController extends ChangeNotifier {
   Future<Duty?> reject(String assignmentId, {String? reason}) =>
       _mutate(() => _api.reject(assignmentId, reason: reason));
 
-  Future<Duty?> startTrip(String assignmentId, double startKm) =>
-      _mutate(() => _api.startTrip(assignmentId, startKm));
+  Future<Duty?> startTrip(String assignmentId, double startKm) async {
+    final duty = await _mutate(() => _api.startTrip(assignmentId, startKm));
+    if (duty != null) {
+      try {
+        await _gps.start(assignmentId);
+      } catch (error) {
+        errorMessage = error.toString().replaceFirst('Bad state: ', '');
+        notifyListeners();
+      }
+    }
+    return duty;
+  }
 
-  Future<Duty?> completeTrip(String assignmentId, double endKm) =>
-      _mutate(() => _api.completeTrip(assignmentId, endKm));
+  Future<Duty?> completeTrip(String assignmentId, double endKm) async {
+    try {
+      final json = await _api.completeTrip(assignmentId, endKm);
+      await _gps.stop();
+      final dutyJson = json['duty'];
+      lastSettlement = json['settlement'] is Map<String, dynamic>
+          ? json['settlement'] as Map<String, dynamic>
+          : null;
+      errorMessage = null;
+      await refreshDashboard();
+      await refreshDuties();
+      if (dutyJson is Map<String, dynamic>) {
+        return Duty.fromJson(dutyJson);
+      }
+      return null;
+    } on ApiException catch (error) {
+      errorMessage = error.message;
+      notifyListeners();
+      return null;
+    }
+  }
+
+  Future<void> _ensureTracking(String assignmentId) async {
+    if (_gps.isRunning && _gps.assignmentId == assignmentId) return;
+    try {
+      await _gps.start(assignmentId);
+    } catch (_) {
+      // Permission may be denied; UI can prompt on start.
+    }
+  }
 
   Future<void> refreshNotifications() async {
     try {
@@ -143,5 +193,11 @@ class DriverController extends ChangeNotifier {
   List<AppNotification> _notes(dynamic raw) {
     if (raw is! List) return [];
     return raw.whereType<Map<String, dynamic>>().map(AppNotification.fromJson).toList();
+  }
+
+  @override
+  void dispose() {
+    _gps.stop();
+    super.dispose();
   }
 }

@@ -37,6 +37,7 @@ import operations_driver_otp
 import operations_client_portal
 import operations_reports
 import operations_notifications
+import operations_gps
 import shared_api_contracts
 
 dev_postgres.check_development_database()
@@ -348,7 +349,15 @@ def _operations_response(result, created=False):
     if result is None:
         return jsonify({'success': False, 'message': 'Booking register is not available'}), 503
     if result.get('ok'):
-        payload = {'success': True, 'data': result.get('bookings', result.get('booking'))}
+        data = result.get('bookings', result.get('booking'))
+        if data is None:
+            # GPS / trail / other ops payloads that are not booking lists.
+            data = {
+                key: result[key]
+                for key in result
+                if key not in ('ok', 'error', 'message')
+            }
+        payload = {'success': True, 'data': data}
         return jsonify(payload), (201 if created else 200)
     error = result.get('error')
     message = result.get('message') or 'Booking request could not be completed'
@@ -634,6 +643,26 @@ def _operations_duty_response(user_id, result, *, emit_notifications=True):
     return jsonify(payload), 200
 
 
+@app.route('/api/operations/assignable-drivers', methods=['GET'])
+def api_operations_assignable_drivers():
+    """Verified active drivers for duty assignment (owner and staff under RLS)."""
+    user_id, denied = _operations_actor()
+    if denied:
+        return denied
+    result = operations_duty.list_assignable_drivers(user_id)
+    return _operations_response(result)
+
+
+@app.route('/api/operations/assignable-vehicles', methods=['GET'])
+def api_operations_assignable_vehicles():
+    """Active vehicles for duty assignment (owner and staff under RLS)."""
+    user_id, denied = _operations_actor()
+    if denied:
+        return denied
+    result = operations_duty.list_assignable_vehicles(user_id)
+    return _operations_response(result)
+
+
 @app.route('/api/operations/bookings/<booking_id>/assign', methods=['POST'])
 def api_operation_booking_assign(booking_id):
     user_id, denied = _operations_actor()
@@ -910,6 +939,27 @@ def api_driver_duty_complete(assignment_id):
     )
 
 
+@app.route('/api/driver/duties/<assignment_id>/gps', methods=['POST'])
+def api_driver_duty_gps(assignment_id):
+    user_id, denied = _driver_actor()
+    if denied:
+        return denied
+    payload = request.get_json(silent=True) or {}
+    return _driver_api_response(
+        operations_gps.append_driver_location(user_id, assignment_id, payload)
+    )
+
+
+@app.route('/api/driver/duties/<assignment_id>/gps', methods=['GET'])
+def api_driver_duty_gps_trail(assignment_id):
+    user_id, denied = _driver_actor()
+    if denied:
+        return denied
+    return _driver_api_response(
+        operations_gps.list_assignment_trail(user_id, assignment_id)
+    )
+
+
 @app.route('/api/driver/notifications', methods=['GET'])
 def api_driver_notifications():
     user_id, denied = _driver_actor()
@@ -1142,6 +1192,8 @@ def _finance_response(result, created=False):
                 'invoice', 'invoices', 'lines', 'payments', 'payment', 'idempotent',
                 'payout', 'payouts', 'expense', 'expenses', 'settlement',
                 'dashboard', 'bookings', 'bank',
+                'items', 'summary', 'sla_hours',
+                'booking_id', 'rate_mode', 'rate', 'units', 'amount',
             )
             if key in result
         }
@@ -1342,6 +1394,48 @@ def api_finance_payouts():
     if not isinstance(payload, dict):
         return jsonify({'success': False, 'message': 'Payout details are not valid.'}), 400
     return _finance_response(operations_finance.create_payout(user_id, payload), created=True)
+
+
+@app.route('/api/finance/payout-sla', methods=['GET'])
+def api_finance_payout_sla():
+    user_id, denied = _operations_actor()
+    if denied:
+        return denied
+    branch_id, err = _finance_branch_arg()
+    if err:
+        return _finance_response(err)
+    return _finance_response(operations_finance.list_payout_sla(
+        user_id,
+        branch_id=branch_id,
+        within_hours=request.args.get('within_hours') or 48,
+    ))
+
+
+@app.route('/api/finance/payout-quote', methods=['POST'])
+def api_finance_payout_quote():
+    user_id, denied = _operations_actor()
+    if denied:
+        return denied
+    payload = request.get_json(silent=True)
+    if not isinstance(payload, dict):
+        return jsonify({'success': False, 'message': 'Rate details are not valid.'}), 400
+    return _finance_response(operations_finance.quote_payout_from_rate(user_id, payload))
+
+
+@app.route('/api/operations/gps/live', methods=['GET'])
+def api_operations_gps_live():
+    user_id, denied = _operations_actor()
+    if denied:
+        return denied
+    return _operations_response(operations_gps.list_live_positions(user_id))
+
+
+@app.route('/api/operations/assignments/<assignment_id>/gps', methods=['GET'])
+def api_operations_assignment_gps(assignment_id):
+    user_id, denied = _operations_actor()
+    if denied:
+        return denied
+    return _operations_response(operations_gps.list_assignment_trail(user_id, assignment_id))
 
 
 @app.route('/api/finance/payouts/<payout_id>', methods=['PATCH'])

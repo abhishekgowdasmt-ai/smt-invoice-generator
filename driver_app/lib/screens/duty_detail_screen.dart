@@ -132,7 +132,11 @@ class _DutyDetailScreenState extends State<DutyDetailScreen> {
       return;
     }
     setState(() => duty = updated);
-    _toast('Trip started');
+    if (driver.errorMessage != null && driver.errorMessage!.toLowerCase().contains('location')) {
+      _toast(driver.errorMessage!);
+    } else {
+      _toast(driver.isTracking ? 'Trip started — GPS tracking on' : 'Trip started');
+    }
   }
 
   Future<void> _complete() async {
@@ -167,7 +171,20 @@ class _DutyDetailScreenState extends State<DutyDetailScreen> {
       return;
     }
     setState(() => duty = updated);
-    _toast('Trip completed');
+    final settlement = driver.lastSettlement;
+    if (settlement != null) {
+      final km = settlement['odometer_km'];
+      final hrs = settlement['driver_hours'];
+      final gps = settlement['gps_km'];
+      _toast(
+        'Completed · ${km ?? '-'} km'
+        '${hrs != null ? ' · $hrs hrs' : ''}'
+        '${gps != null ? ' · GPS $gps km' : ''}'
+        ' · pay within 48h',
+      );
+    } else {
+      _toast('Trip completed');
+    }
   }
 
   void _toast(String message) {

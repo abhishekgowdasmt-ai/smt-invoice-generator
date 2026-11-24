@@ -13,7 +13,9 @@ class SupervisorProfileScreen extends StatelessWidget {
     if (staff == null) {
       return const Center(child: Text('Supervisor profile unavailable'));
     }
-    return ListView(
+    return Scaffold(
+      appBar: AppBar(title: const Text('Supervisor account')),
+      body: ListView(
       padding: const EdgeInsets.all(16),
       children: [
         Card(
@@ -47,6 +49,7 @@ class SupervisorProfileScreen extends StatelessWidget {
           child: const Text('Switch account'),
         ),
       ],
+      ),
     );
   }
 }

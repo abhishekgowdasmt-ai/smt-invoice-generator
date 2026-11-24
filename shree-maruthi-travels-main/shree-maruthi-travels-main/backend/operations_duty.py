@@ -59,19 +59,16 @@ def _display_date(value):
 
 
 def _trip_facts(booking):
+    # Driver WhatsApp: only date, time, place, cab — no booking id / duty type.
     return (
-        "Booking ID: %s\n"
         "Date: %s\n"
-        "Pickup: %s\n"
-        "Pickup Time: %s\n"
-        "Duty Type: %s\n"
-        "Cab Type: %s"
+        "Time: %s\n"
+        "Place: %s\n"
+        "Cab: %s"
         % (
-            booking.get("source_booking_id") or "N/A",
             _display_date(booking.get("trip_date")),
-            booking.get("planned_start") or "N/A",
             booking.get("pickup_time") or "N/A",
-            booking.get("duty_type") or "N/A",
+            booking.get("planned_start") or "N/A",
             booking.get("cab_type") or "N/A",
         )
     )
@@ -1510,6 +1507,66 @@ def deliver_operation_whatsapp(user_id, notify):
             "recorded": False,
         }
     return recorded
+
+
+def list_assignable_drivers(user_id):
+    """Verified active drivers visible to the operations actor (staff or owner)."""
+
+    def work(cur):
+        cur.execute(
+            """
+            SELECT d.id::text, d.display_name, d.phone, d.active, d.verification_status
+            FROM drivers d
+            WHERE d.active IS TRUE
+              AND d.verification_status = 'verified'
+            ORDER BY d.display_name NULLS LAST, d.phone
+            """
+        )
+        rows = cur.fetchall()
+        return {
+            "ok": True,
+            "drivers": [
+                {
+                    "id": row[0],
+                    "display_name": row[1],
+                    "phone": row[2],
+                    "active": bool(row[3]),
+                    "verification_status": row[4],
+                }
+                for row in rows
+            ],
+        }
+
+    return pg._actor_work(user_id, work)
+
+
+def list_assignable_vehicles(user_id):
+    """Active vehicles visible to the operations actor (staff or owner)."""
+
+    def work(cur):
+        cur.execute(
+            """
+            SELECT v.id::text, v.registration_number, v.model, v.status
+            FROM vehicles v
+            WHERE v.status = 'active'
+            ORDER BY v.registration_number
+            """
+        )
+        rows = cur.fetchall()
+        return {
+            "ok": True,
+            "vehicles": [
+                {
+                    "id": row[0],
+                    "registration_number": row[1],
+                    "model": row[2],
+                    "status": row[3],
+                }
+                for row in rows
+            ],
+        }
+
+    return pg._actor_work(user_id, work)
 
 
 def operations_dashboard(user_id, branch_id=None):

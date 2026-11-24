@@ -118,7 +118,7 @@ class DriverApi {
     return Duty.fromJson(duty);
   }
 
-  Future<Duty> completeTrip(String assignmentId, double endKm) async {
+  Future<Map<String, dynamic>> completeTrip(String assignmentId, double endKm) async {
     final json = await _client.post(
       '/api/driver/duties/$assignmentId/complete',
       body: {'end_km': endKm},
@@ -127,7 +127,28 @@ class DriverApi {
     if (duty is! Map<String, dynamic>) {
       throw ApiException(json['message'] as String? ?? 'Complete failed.');
     }
-    return Duty.fromJson(duty);
+    return json;
+  }
+
+  Future<void> postGps(
+    String assignmentId, {
+    required double latitude,
+    required double longitude,
+    double? accuracyM,
+    DateTime? recordedAt,
+  }) async {
+    final json = await _client.post(
+      '/api/driver/duties/$assignmentId/gps',
+      body: {
+        'latitude': latitude,
+        'longitude': longitude,
+        if (accuracyM != null) 'accuracy_m': accuracyM,
+        if (recordedAt != null) 'recorded_at': recordedAt.toIso8601String(),
+      },
+    );
+    if (json['ok'] == false || json['success'] == false) {
+      throw ApiException(json['message'] as String? ?? 'GPS upload failed.');
+    }
   }
 
   Future<List<AppNotification>> notifications() async {
