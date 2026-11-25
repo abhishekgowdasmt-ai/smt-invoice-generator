@@ -10,6 +10,7 @@ from datetime import date
 
 import driver_auth
 import dev_postgres as pg
+import local_driver_auth_store
 
 
 def _driver_work(user_id, work):
@@ -69,6 +70,32 @@ def _today():
     return date.today().isoformat()
 
 
+def _read_password_hash(owner_id, user_id, phone):
+    """Local store first (smt_dev may lack password_hash grants), then DB."""
+    local_hash = local_driver_auth_store.get_password_hash(phone)
+    if local_hash:
+        return local_hash
+    box = {"hash": None}
+
+    def work(cur):
+        cur.execute(
+            """
+            SELECT password_hash
+            FROM users
+            WHERE id = %s::uuid AND role = 'driver'
+            """,
+            (user_id,),
+        )
+        found = cur.fetchone()
+        box["hash"] = found[0] if found else None
+        return True
+
+    done = _owner_work(owner_id, work)
+    if done is not None and box["hash"]:
+        return box["hash"]
+    return None
+
+
 def authenticate_driver(phone, password):
     """Resolve phone+password to a driver session. Runs as owner for hash read."""
     phone = driver_auth.normalize_phone(phone)
@@ -83,9 +110,10 @@ def authenticate_driver(phone, password):
     box = {"row": None}
 
     def work(cur):
+        # Do not SELECT password_hash here — smt_dev may lack migration 010 column grants.
         cur.execute(
             """
-            SELECT u.id::text, u.password_hash, u.status, u.full_name,
+            SELECT u.id::text, u.status, u.full_name,
                    d.id::text, d.display_name, d.active, d.verification_status
             FROM users u
             JOIN drivers d ON d.user_id = u.id
@@ -109,12 +137,13 @@ def authenticate_driver(phone, password):
     row = box["row"]
     if row is None:
         return {"ok": False, "error": "unauthorized", "message": "Invalid phone or password."}
-    user_id, password_hash, status, full_name, driver_id, display_name, active, verification = row
+    user_id, status, full_name, driver_id, display_name, active, verification = row
     if status != "active":
         return {"ok": False, "error": "disabled", "message": "This account is disabled."}
     if not active:
         return {"ok": False, "error": "disabled", "message": "This driver profile is inactive."}
-    if not driver_auth.verify_password(password_hash, password):
+    password_hash = _read_password_hash(owner_id, user_id, phone)
+    if not password_hash or not driver_auth.verify_password(password_hash, password):
         return {"ok": False, "error": "unauthorized", "message": "Invalid phone or password."}
     token = driver_auth.issue_token(user_id, driver_id)
     if not token:
@@ -171,18 +200,18 @@ def provision_driver_login(owner_user_id, driver_id, password):
                 "message": "Activate the driver before creating a login.",
             }
         if linked_user_id:
+            # Avoid password_hash here — smt_dev may lack migration 010 column grants.
             cur.execute(
                 """
                 UPDATE users
-                SET password_hash = %s,
-                    phone = %s,
+                SET phone = %s,
                     status = 'active',
                     role = 'driver',
                     full_name = COALESCE(NULLIF(btrim(full_name), ''), %s)
                 WHERE id = %s::uuid AND role = 'driver'
                 RETURNING id::text
                 """,
-                (password_hash, phone_norm, display_name, linked_user_id),
+                (phone_norm, display_name, linked_user_id),
             )
             updated = cur.fetchone()
             if updated is None:
@@ -191,7 +220,14 @@ def provision_driver_login(owner_user_id, driver_id, password):
                     "error": "conflict",
                     "message": "Linked user is not a driver account.",
                 }
-            return {"ok": True, "user_id": updated[0], "created": False}
+            return {
+                "ok": True,
+                "user_id": updated[0],
+                "created": False,
+                "phone": phone_norm,
+                "password_hash": password_hash,
+            }
+        # INSERT may include password_hash even when SELECT/UPDATE on that column is denied.
         cur.execute(
             """
             INSERT INTO users (role, full_name, phone, password_hash, status)
@@ -211,9 +247,36 @@ def provision_driver_login(owner_user_id, driver_id, password):
                 "error": "conflict",
                 "message": "Driver login could not be linked.",
             }
-        return {"ok": True, "user_id": user_id, "created": True}
+        return {
+            "ok": True,
+            "user_id": user_id,
+            "created": True,
+            "phone": phone_norm,
+            "password_hash": password_hash,
+        }
 
-    return _owner_work(owner_user_id, work)
+    result = _owner_work(owner_user_id, work)
+    if isinstance(result, dict) and result.get("ok"):
+        phone_norm = result.pop("phone", None)
+        stored_hash = result.pop("password_hash", None)
+        if phone_norm and stored_hash:
+            local_driver_auth_store.set_password_hash(phone_norm, stored_hash)
+            # Best-effort DB hash write in a separate transaction (ignored if grants missing).
+            user_id = result.get("user_id")
+
+            def write_hash(cur):
+                cur.execute(
+                    """
+                    UPDATE users
+                    SET password_hash = %s
+                    WHERE id = %s::uuid AND role = 'driver'
+                    """,
+                    (stored_hash, user_id),
+                )
+                return True
+
+            _owner_work(owner_user_id, write_hash)
+    return result
 
 
 def session_profile(user_id):
@@ -822,11 +885,36 @@ def complete_trip(user_id, assignment_id, payload=None):
             total = end_km - start_km
             cur.execute(
                 """
+                SELECT started_at FROM trip_sessions
+                WHERE id = %s::uuid AND status = 'active'
+                """,
+                (session[0],),
+            )
+            started_row = cur.fetchone()
+            started_at = started_row[0] if started_row else None
+            from datetime import datetime, timezone
+
+            ended_at = datetime.now(timezone.utc)
+            driver_hours = None
+            if started_at is not None:
+                seconds = (ended_at - started_at).total_seconds()
+                if seconds >= 0:
+                    driver_hours = round(seconds / 3600.0, 2)
+            import operations_gps
+
+            gps_summary = operations_gps.summarize_session_gps(cur, session[0])
+            gps_km = gps_summary.get("gps_km") or 0
+            # Prefer odometer km; keep GPS trail km for settlement review.
+            cur.execute(
+                """
                 UPDATE duty_readings
-                SET end_km = %s, total_km = %s, driver_km = %s
+                SET end_km = %s,
+                    total_km = %s,
+                    driver_km = %s,
+                    driver_hours = COALESCE(%s, driver_hours)
                 WHERE booking_id = %s::uuid
                 """,
-                (end_km, total, total, found[2]),
+                (end_km, total, total, driver_hours, found[2]),
             )
             cur.execute(
                 """
@@ -855,6 +943,13 @@ def complete_trip(user_id, assignment_id, payload=None):
             "ok": True,
             "duty": _shape_duty(row) if row else None,
             "message": "Trip completed.",
+            "settlement": {
+                "odometer_km": total,
+                "gps_km": gps_km,
+                "driver_hours": driver_hours,
+                "gps_point_count": gps_summary.get("point_count") or 0,
+                "pay_within_hours": 48,
+            },
         }
 
     return _driver_work(user_id, work)

@@ -71,9 +71,13 @@
                     <svg viewBox="0 0 24 24"><path d="M8 7h11M8 12h11M8 17h7"/><rect x="3" y="5" width="18" height="14" rx="2"/></svg>
                     RAC Management
                 </a>
-                <button type="button" class="portal-side-link" id="btn-tab-tracking" onclick="switchTab('tracking')">
+                <button type="button" class="portal-side-link" id="btn-tab-pg-ets" onclick="switchTab('pg-ets')">
                     <svg viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="10" rx="2"/><path d="M7 17v2M17 17v2M3 12h18"/></svg>
                     ETS
+                </button>
+                <button type="button" class="portal-side-link" id="btn-tab-tracking" onclick="switchTab('tracking')">
+                    <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2"/></svg>
+                    Live GPS
                 </button>
                 <div class="admin-nav-drop portal-side-drop" data-group="datasource">
                     <button type="button" class="portal-side-link" id="btn-tab-datasource" onclick="switchTab('datasource')">
@@ -750,6 +754,28 @@
                     </div>
                 </div>
                 <div class="dashboard-table-container" style="margin-bottom:1.5rem;">
+                    <div class="dashboard-table-header" style="display:flex; justify-content:space-between; align-items:center; gap:1rem; flex-wrap:wrap;">
+                        <div>
+                            <h3 style="font-size:1.25rem; margin:0;">48-hour payout SLA</h3>
+                            <p id="pg-finance-sla-summary" style="color: var(--text-secondary); margin:0.35rem 0 0 0;">Tracks pay-by deadline after trip completion.</p>
+                        </div>
+                        <button class="btn btn-secondary" type="button" onclick="fetchPgPayoutSla()">Refresh SLA</button>
+                    </div>
+                    <div style="overflow-x:auto;">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Booking</th><th>Driver</th><th>Completed</th><th>Pay by</th>
+                                    <th>Hours left</th><th>Km / Hrs</th><th>SLA</th><th>Payout</th>
+                                </tr>
+                            </thead>
+                            <tbody id="pg-finance-sla-body">
+                                <tr><td colspan="8" style="text-align:center; color: var(--text-muted);">Loading...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+                <div class="dashboard-table-container" style="margin-bottom:1.5rem;">
                     <div class="dashboard-table-header" style="display:flex; justify-content:space-between; align-items:center;">
                         <h3 style="font-size:1.25rem;">Expenses</h3>
                         <button class="btn btn-secondary" type="button" onclick="showCreatePgExpenseModal()">Add expense</button>
@@ -930,17 +956,121 @@
             </div>
 
             <!-- Tab: Live Operations Map -->
+            <div class="admin-tab-content" id="tab-pg-ets" style="display:none;">
+                <header style="position: static; background: transparent; border: none; padding: 0 0 2rem 0; display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap;">
+                    <div>
+                        <h2 style="font-size: 2.25rem; margin-bottom: 0.25rem;">ETS · Corporate fleet</h2>
+                        <p style="color: var(--text-secondary);">Amazon / TCS / Google / Barclays packages, linked vehicles, contracts, and maintenance.</p>
+                    </div>
+                    <div style="display:flex; gap:0.75rem; flex-wrap:wrap;">
+                        <select id="ets-branch" class="form-control-custom" style="max-width:12rem;" onchange="fetchEtsBoard()">
+                            <option value="">All cities</option>
+                            <option value="BLR">Bengaluru</option>
+                            <option value="HYD">Hyderabad</option>
+                        </select>
+                        <button class="btn btn-secondary" type="button" onclick="fetchEtsBoard()">Refresh</button>
+                        <button class="btn btn-primary" type="button" onclick="showCreateEtsContractModal()">New ETS contract</button>
+                        <button class="btn btn-secondary" type="button" onclick="showCreateEtsMaintenanceModal()">Log maintenance</button>
+                    </div>
+                </header>
+                <p id="ets-status" style="color: var(--text-secondary); margin: 0 0 1rem 0;">Loading ETS board...</p>
+                <div id="ets-summary" class="stats-grid" style="grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); margin-bottom: 1.5rem;"></div>
+                <div class="dashboard-table-container" style="margin-bottom:1.5rem;">
+                    <div class="dashboard-table-header"><h3 style="font-size:1.25rem;">Companies · vehicles & packages</h3></div>
+                    <div style="overflow-x:auto;">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Company</th><th>Vehicles</th><th>Drivers</th>
+                                    <th>Active contracts</th><th>Monthly package</th>
+                                    <th>Driver monthly pay</th><th>Trips today</th><th>Fleet</th>
+                                </tr>
+                            </thead>
+                            <tbody id="ets-companies-body">
+                                <tr><td colspan="8" style="text-align:center; color: var(--text-muted);">Loading...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+                <div class="dashboard-table-container" style="margin-bottom:1.5rem;">
+                    <div class="dashboard-table-header" style="display:flex; justify-content:space-between; align-items:center;">
+                        <h3 style="font-size:1.25rem;">ETS contracts / routes</h3>
+                    </div>
+                    <div style="overflow-x:auto;">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Company</th><th>Route</th><th>Cab</th><th>Shift</th>
+                                    <th>Package</th><th>Driver pay</th><th>Status</th><th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="ets-contracts-body">
+                                <tr><td colspan="8" style="text-align:center; color: var(--text-muted);">Loading...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+                <div class="dashboard-table-container" style="margin-bottom:1.5rem;">
+                    <div class="dashboard-table-header"><h3 style="font-size:1.25rem;">Maintenance due (30 days)</h3></div>
+                    <div style="overflow-x:auto;">
+                        <table>
+                            <thead>
+                                <tr><th>Vehicle</th><th>Category</th><th>Description</th><th>Due</th><th>Branch</th><th>Cost</th></tr>
+                            </thead>
+                            <tbody id="ets-maintenance-body">
+                                <tr><td colspan="6" style="text-align:center; color: var(--text-muted);">Loading...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+                <div class="dashboard-table-container" style="margin-bottom:1.5rem;">
+                    <div class="dashboard-table-header"><h3 style="font-size:1.25rem;">Document expiry (45 days)</h3></div>
+                    <div style="overflow-x:auto;">
+                        <table>
+                            <thead>
+                                <tr><th>Vehicle</th><th>Document</th><th>Number</th><th>Expiry</th><th>Branch</th></tr>
+                            </thead>
+                            <tbody id="ets-docs-body">
+                                <tr><td colspan="5" style="text-align:center; color: var(--text-muted);">Loading...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+                <div id="ets-fleet-panel" class="dashboard-table-container" style="display:none;"></div>
+            </div>
+
             <div class="admin-tab-content" id="tab-tracking" style="display:none;">
                 <header style="position: static; background: transparent; border: none; padding: 0 0 2rem 0; display: flex; justify-content: space-between; align-items: center;">
                     <div>
-                        <h2 style="font-size: 2.25rem; margin-bottom: 0.25rem;">ETS · Live operations</h2>
-                        <p style="color: var(--text-secondary);">Employee Transportation map (demo) — not live GPS.</p>
+                        <h2 style="font-size: 2.25rem; margin-bottom: 0.25rem;">Live operations</h2>
+                        <p style="color: var(--text-secondary);">RAC live GPS from the driver app + ETS demo map.</p>
                     </div>
-                    <div style="display: flex; gap: 0.75rem;">
+                    <div style="display: flex; gap: 0.75rem; flex-wrap: wrap;">
+                        <button class="btn btn-secondary" type="button" onclick="fetchRacLiveGps()">Refresh RAC GPS</button>
                         <button class="btn btn-secondary" onclick="simulateTripTick()">Simulate Progress ⏱️</button>
                         <button class="btn btn-primary" onclick="optimizeAndDispatch()">Run Route Optimizer ⚡</button>
                     </div>
                 </header>
+                <div class="dashboard-table-container" style="margin-bottom:1.5rem;">
+                    <div class="dashboard-table-header" style="display:flex; justify-content:space-between; align-items:center;">
+                        <h3 style="font-size:1.25rem;">RAC · Live driver GPS</h3>
+                        <span id="rac-gps-live-count" style="color: var(--text-secondary);">—</span>
+                    </div>
+                    <div style="overflow-x:auto;">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Driver</th><th>Booking</th><th>Place</th><th>Cab</th>
+                                    <th>Last fix</th><th>Lat / Lng</th><th>Trail</th>
+                                </tr>
+                            </thead>
+                            <tbody id="rac-gps-live-body">
+                                <tr><td colspan="7" style="text-align:center; color: var(--text-muted);">Open this tab to load live RAC GPS.</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <div id="rac-gps-trail-panel" style="padding:1rem; display:none;"></div>
+                </div>
                 
                 <!-- Top Overview Metrics -->
                 <div class="stats-grid" style="grid-template-columns: repeat(4, 1fr); margin-bottom: 1.5rem;">

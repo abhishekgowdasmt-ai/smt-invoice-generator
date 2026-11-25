@@ -1186,6 +1186,44 @@ def create_payout(user_id, payload):
                     "message": "Driver is required for this payout.",
                 }
             payout_amount = amount
+            payout_notes = notes
+            rate_mode = str(payload.get("rate_mode") or "").strip().lower()
+            rate = _money(payload.get("rate"), allow_zero=True)
+            if (payout_amount is None or payout_amount <= 0) and rate_mode in ("km", "hours"):
+                if rate is False or rate is None or rate < 0:
+                    cur.execute("RELEASE SAVEPOINT finance_write")
+                    return {
+                        "ok": False,
+                        "error": "invalid",
+                        "message": "Rate is not valid.",
+                    }
+                cur.execute(
+                    """
+                    SELECT total_km, driver_km, driver_hours
+                    FROM duty_readings
+                    WHERE booking_id = %s::uuid
+                    """,
+                    (booking_id,),
+                )
+                reading = cur.fetchone()
+                units = None
+                if reading:
+                    units = reading[0] if rate_mode == "km" else reading[2]
+                    if rate_mode == "km" and units is None:
+                        units = reading[1]
+                if units is None:
+                    cur.execute("RELEASE SAVEPOINT finance_write")
+                    return {
+                        "ok": False,
+                        "error": "invalid",
+                        "message": "Trip %s reading is missing." % rate_mode,
+                    }
+                payout_amount = (
+                    Decimal(str(units)) * rate
+                ).quantize(_MONEY, rounding=ROUND_HALF_UP)
+                if not notes:
+                    auto_notes = "Auto %s × %s %s" % (rate, units, rate_mode)
+                    payout_notes = auto_notes
             if payout_amount is None or payout_amount <= 0:
                 cur.execute("RELEASE SAVEPOINT finance_write")
                 return {
@@ -1209,7 +1247,7 @@ def create_payout(user_id, payload):
                     status,
                     payout_amount,
                     paid_at,
-                    notes,
+                    payout_notes,
                     reference,
                 ),
             )
@@ -1397,6 +1435,209 @@ def list_payouts(user_id, branch_id=None, status=None, driver_id=None):
             if item:
                 payouts.append(item)
         return {"ok": True, "payouts": payouts}
+
+    return pg._actor_work(user_id, work)
+
+
+def list_payout_sla(user_id, branch_id=None, within_hours=48):
+    """Completed duties needing driver pay within the SLA window (default 48h)."""
+    try:
+        window = int(within_hours)
+    except (TypeError, ValueError):
+        window = 48
+    if window < 1:
+        window = 48
+
+    def work(cur):
+        blocked = _schema_or_unavailable(cur)
+        if blocked:
+            return blocked
+        params = [window]
+        branch_clause = ""
+        if branch_id:
+            branch_clause = "AND b.branch_id = %s::uuid"
+            params.append(branch_id)
+        cur.execute(
+            """
+            SELECT b.id::text,
+                   b.source_booking_id,
+                   b.trip_date::text,
+                   b.planned_start,
+                   b.cab_type,
+                   a.driver_id::text,
+                   d.display_name,
+                   COALESCE(s.ended_at, a.decided_at, b.created_at) AS completed_at,
+                   dr.total_km,
+                   dr.driver_hours,
+                   dr.driver_km,
+                   p.id::text,
+                   p.status,
+                   p.amount,
+                   p.paid_at
+            FROM bookings b
+            JOIN booking_assignments a
+              ON a.booking_id = b.id AND a.status = 'completed'
+            LEFT JOIN drivers d ON d.id = a.driver_id
+            LEFT JOIN LATERAL (
+                SELECT ended_at
+                FROM trip_sessions s
+                WHERE s.assignment_id = a.id AND s.status = 'closed'
+                ORDER BY s.ended_at DESC NULLS LAST
+                LIMIT 1
+            ) s ON true
+            LEFT JOIN duty_readings dr ON dr.booking_id = b.id
+            LEFT JOIN LATERAL (
+                SELECT id, status, amount, paid_at
+                FROM driver_payouts p
+                WHERE p.booking_id = b.id
+                  AND p.status <> 'cancelled'
+                ORDER BY p.created_at DESC
+                LIMIT 1
+            ) p ON true
+            WHERE b.status = 'completed'
+              %s
+            ORDER BY completed_at ASC NULLS LAST
+            LIMIT 300
+            """
+            % branch_clause,
+            params,
+        )
+        now = datetime.utcnow()
+        items = []
+        overdue = 0
+        due_soon = 0
+        unpaid = 0
+        for r in cur.fetchall():
+            completed_at = r[7]
+            pay_by = None
+            hours_left = None
+            sla_state = "unknown"
+            if completed_at is not None:
+                if getattr(completed_at, "tzinfo", None) is not None:
+                    completed_naive = completed_at.replace(tzinfo=None)
+                else:
+                    completed_naive = completed_at
+                pay_by = completed_naive + timedelta(hours=window)
+                hours_left = round((pay_by - now).total_seconds() / 3600.0, 1)
+                if r[12] == "paid":
+                    sla_state = "paid"
+                elif hours_left < 0:
+                    sla_state = "overdue"
+                    overdue += 1
+                    unpaid += 1
+                elif hours_left <= 12:
+                    sla_state = "due_soon"
+                    due_soon += 1
+                    unpaid += 1
+                else:
+                    sla_state = "pending"
+                    unpaid += 1
+            elif r[12] != "paid":
+                unpaid += 1
+                sla_state = "pending"
+            items.append(
+                {
+                    "booking_id": r[0],
+                    "booking_reference": r[1] or r[0],
+                    "trip_date": r[2],
+                    "planned_start": r[3],
+                    "cab_type": r[4],
+                    "driver_id": r[5],
+                    "driver_name": r[6],
+                    "completed_at": pg._booking_value(completed_at)
+                    if hasattr(pg, "_booking_value")
+                    else (completed_at.isoformat() if completed_at else None),
+                    "pay_by_at": pay_by.isoformat() + "Z" if pay_by else None,
+                    "hours_left": hours_left,
+                    "sla_hours": window,
+                    "sla_state": sla_state,
+                    "total_km": float(r[8]) if r[8] is not None else None,
+                    "driver_hours": float(r[9]) if r[9] is not None else None,
+                    "driver_km": float(r[10]) if r[10] is not None else None,
+                    "payout_id": r[11],
+                    "payout_status": r[12],
+                    "payout_amount": float(r[13]) if r[13] is not None else None,
+                    "paid_at": r[14].isoformat() + "Z" if r[14] else None,
+                }
+            )
+        return {
+            "ok": True,
+            "sla_hours": window,
+            "summary": {
+                "total": len(items),
+                "unpaid": unpaid,
+                "overdue": overdue,
+                "due_soon": due_soon,
+            },
+            "items": items,
+        }
+
+    return pg._actor_work(user_id, work)
+
+
+def quote_payout_from_rate(user_id, payload):
+    """Calculate payout amount from duty readings × manual rate (km or hours)."""
+    if not isinstance(payload, dict):
+        return {"ok": False, "error": "invalid", "message": "Rate details are not valid."}
+    booking_id = pg._parse_uuid(payload.get("booking_id"))
+    rate_mode = str(payload.get("rate_mode") or "").strip().lower()
+    rate = _money(payload.get("rate"), allow_zero=True)
+    if booking_id is None:
+        return {"ok": False, "error": "invalid", "message": "Booking is not valid."}
+    if rate_mode not in ("km", "hours"):
+        return {
+            "ok": False,
+            "error": "invalid",
+            "message": "rate_mode must be km or hours.",
+        }
+    if rate is False or rate is None or rate < 0:
+        return {"ok": False, "error": "invalid", "message": "Rate is not valid."}
+
+    def work(cur):
+        blocked = _schema_or_unavailable(cur)
+        if blocked:
+            return blocked
+        cur.execute(
+            """
+            SELECT b.id::text, b.status, b.branch_id::text,
+                   dr.total_km, dr.driver_km, dr.driver_hours
+            FROM bookings b
+            LEFT JOIN duty_readings dr ON dr.booking_id = b.id
+            WHERE b.id = %s::uuid
+            """,
+            (booking_id,),
+        )
+        row = cur.fetchone()
+        if row is None:
+            return {"ok": False, "error": "not_found", "message": "Booking was not found."}
+        if not _can_branch(cur, row[2]):
+            return {"ok": False, "error": "forbidden", "message": "You cannot use this branch."}
+        if row[1] != "completed":
+            return {
+                "ok": False,
+                "error": "conflict",
+                "message": "Only completed duties can be rated.",
+            }
+        units = None
+        if rate_mode == "km":
+            units = row[3] if row[3] is not None else row[4]
+        else:
+            units = row[5]
+        if units is None:
+            return {
+                "ok": False,
+                "error": "invalid",
+                "message": "Trip %s reading is missing." % rate_mode,
+            }
+        amount = (Decimal(str(units)) * rate).quantize(_MONEY, rounding=ROUND_HALF_UP)
+        return {
+            "ok": True,
+            "booking_id": row[0],
+            "rate_mode": rate_mode,
+            "rate": float(rate),
+            "units": float(units),
+            "amount": float(amount),
+        }
 
     return pg._actor_work(user_id, work)
 

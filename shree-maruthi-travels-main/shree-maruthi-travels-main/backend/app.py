@@ -38,6 +38,7 @@ import operations_client_portal
 import operations_reports
 import operations_notifications
 import operations_gps
+import operations_ets
 import shared_api_contracts
 
 dev_postgres.check_development_database()
@@ -1436,6 +1437,125 @@ def api_operations_assignment_gps(assignment_id):
     if denied:
         return denied
     return _operations_response(operations_gps.list_assignment_trail(user_id, assignment_id))
+
+
+def _ets_response(result, created=False):
+    if result is None:
+        return jsonify({'success': False, 'message': 'ETS register is not available'}), 503
+    if result.get('ok'):
+        data = {
+            key: result[key]
+            for key in result
+            if key not in ('ok', 'error', 'message')
+        }
+        return jsonify({'success': True, 'data': data}), (201 if created else 200)
+    error = result.get('error')
+    message = result.get('message') or 'ETS request could not be completed'
+    return (
+        jsonify(shared_api_contracts.error_payload(message, error)),
+        shared_api_contracts.http_status_for_error(error),
+    )
+
+
+def _ets_branch_arg():
+    branch = (request.args.get('branch') or '').strip()
+    if not branch:
+        return None, None
+    branch_id = dev_postgres._parse_uuid(branch)
+    if branch_id is not None:
+        return branch_id, None
+    maps = dev_postgres._branch_maps()
+    if maps is None:
+        return None, {'ok': False, 'error': 'unavailable', 'message': 'Branch directory is unavailable.'}
+    by_code, _ = maps
+    found = by_code.get(branch.upper())
+    if found is None:
+        return None, {'ok': False, 'error': 'invalid', 'message': 'Branch filter is not valid.'}
+    return found['id'], None
+
+
+@app.route('/api/ets/dashboard', methods=['GET'])
+def api_ets_dashboard():
+    user_id, denied = _operations_actor()
+    if denied:
+        return denied
+    branch_id, err = _ets_branch_arg()
+    if err:
+        return _ets_response(err)
+    return _ets_response(operations_ets.ets_dashboard(user_id, branch_id=branch_id))
+
+
+@app.route('/api/ets/contracts', methods=['GET', 'POST'])
+def api_ets_contracts():
+    user_id, denied = _operations_actor()
+    if denied:
+        return denied
+    if request.method == 'GET':
+        branch_id, err = _ets_branch_arg()
+        if err:
+            return _ets_response(err)
+        company_id = dev_postgres._parse_uuid(request.args.get('company_id'))
+        if request.args.get('company_id') and company_id is None:
+            return jsonify({'success': False, 'message': 'Company filter is not valid.'}), 400
+        return _ets_response(operations_ets.list_contracts(
+            user_id,
+            company_id=company_id,
+            branch_id=branch_id,
+            status=(request.args.get('status') or '').strip().lower() or None,
+        ))
+    payload = request.get_json(silent=True)
+    if not isinstance(payload, dict):
+        return jsonify({'success': False, 'message': 'Contract details are not valid.'}), 400
+    return _ets_response(operations_ets.create_contract(user_id, payload), created=True)
+
+
+@app.route('/api/ets/contracts/<contract_id>', methods=['PATCH'])
+def api_ets_contract_update(contract_id):
+    user_id, denied = _operations_actor()
+    if denied:
+        return denied
+    payload = request.get_json(silent=True)
+    if not isinstance(payload, dict):
+        return jsonify({'success': False, 'message': 'Contract details are not valid.'}), 400
+    return _ets_response(operations_ets.update_contract(user_id, contract_id, payload))
+
+
+@app.route('/api/ets/contracts/<contract_id>/generate', methods=['POST'])
+def api_ets_contract_generate(contract_id):
+    user_id, denied = _operations_actor()
+    if denied:
+        return denied
+    payload = request.get_json(silent=True) or {}
+    return _ets_response(operations_ets.generate_contract_trips(user_id, contract_id, payload))
+
+
+@app.route('/api/ets/maintenance', methods=['GET', 'POST'])
+def api_ets_maintenance():
+    user_id, denied = _operations_actor()
+    if denied:
+        return denied
+    if request.method == 'GET':
+        branch_id, err = _ets_branch_arg()
+        if err:
+            return _ets_response(err)
+        vehicle_id = dev_postgres._parse_uuid(request.args.get('vehicle_id'))
+        if request.args.get('vehicle_id') and vehicle_id is None:
+            return jsonify({'success': False, 'message': 'Vehicle filter is not valid.'}), 400
+        return _ets_response(operations_ets.list_maintenance(
+            user_id, vehicle_id=vehicle_id, branch_id=branch_id
+        ))
+    payload = request.get_json(silent=True)
+    if not isinstance(payload, dict):
+        return jsonify({'success': False, 'message': 'Maintenance details are not valid.'}), 400
+    return _ets_response(operations_ets.create_maintenance(user_id, payload), created=True)
+
+
+@app.route('/api/ets/companies/<company_id>/fleet', methods=['GET'])
+def api_ets_company_fleet(company_id):
+    user_id, denied = _operations_actor()
+    if denied:
+        return denied
+    return _ets_response(operations_ets.company_fleet(user_id, company_id))
 
 
 @app.route('/api/finance/payouts/<payout_id>', methods=['PATCH'])

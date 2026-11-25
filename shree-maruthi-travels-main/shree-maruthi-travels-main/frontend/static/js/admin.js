@@ -73,7 +73,7 @@ function revealWorkspace(me) {
     document.getElementById('admin-login-overlay').classList.add('hidden');
     document.getElementById('admin-workspace').style.display = 'flex';
     const hash = (window.location.hash || '').replace('#', '');
-    const allowed = ['home', 'datasource', 'inquiries', 'cabs', 'drivers', 'pg-drivers', 'pg-vehicles', 'pg-duties', 'pg-finance', 'reports', 'companies', 'ev', 'tracking', 'settings', 'help'];
+    const allowed = ['home', 'datasource', 'inquiries', 'cabs', 'drivers', 'pg-drivers', 'pg-vehicles', 'pg-duties', 'pg-finance', 'pg-ets', 'reports', 'companies', 'ev', 'tracking', 'settings', 'help'];
     switchTab(allowed.includes(hash) ? hash : 'home');
 }
 
@@ -170,6 +170,9 @@ function switchTab(tabId) {
         fetchPgDuties();
     } else if (tabId === 'pg-finance') {
         fetchPgFinance();
+        fetchPgPayoutSla();
+    } else if (tabId === 'pg-ets') {
+        fetchEtsBoard();
     } else if (tabId === 'reports') {
         fetchStaffNotifications();
     } else if (tabId === 'companies') {
@@ -178,13 +181,14 @@ function switchTab(tabId) {
         fetchEvCabs();
     } else if (tabId === 'tracking') {
         fetchLiveTrips();
+        fetchRacLiveGps();
     }
 }
 
 window.addEventListener('hashchange', () => {
     if (!smtToken) return;
     const hash = (window.location.hash || '').replace('#', '');
-    const allowed = ['home', 'datasource', 'inquiries', 'cabs', 'drivers', 'pg-drivers', 'pg-vehicles', 'pg-duties', 'pg-finance', 'reports', 'companies', 'ev', 'tracking', 'settings', 'help'];
+    const allowed = ['home', 'datasource', 'inquiries', 'cabs', 'drivers', 'pg-drivers', 'pg-vehicles', 'pg-duties', 'pg-finance', 'pg-ets', 'reports', 'companies', 'ev', 'tracking', 'settings', 'help'];
     if (!allowed.includes(hash)) return;
     const current = document.querySelector('.admin-tab-content.active');
     if (current && current.id === `tab-${hash}`) return;
@@ -4049,6 +4053,134 @@ function pgFinanceMoney(value) {
     return n.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 }
 
+async function fetchPgPayoutSla() {
+    const body = document.getElementById('pg-finance-sla-body');
+    const summary = document.getElementById('pg-finance-sla-summary');
+    if (!body) return;
+    body.innerHTML = '<tr><td colspan="8" style="text-align:center; color: var(--text-muted);">Loading SLA...</td></tr>';
+    const branch = pgFinanceBranch();
+    try {
+        const res = await fetch(`/api/finance/payout-sla${branch ? `?branch=${encodeURIComponent(branch)}` : ''}`, {
+            credentials: 'same-origin',
+        });
+        const payload = await res.json();
+        if (!res.ok || !payload.success) {
+            body.innerHTML = `<tr><td colspan="8" style="text-align:center; color:#ef4444;">${escapeHtmlDuty(payload.message || 'SLA unavailable')}</td></tr>`;
+            return;
+        }
+        const data = payload.data || {};
+        const items = data.items || [];
+        const s = data.summary || {};
+        if (summary) {
+            summary.textContent = `Unpaid ${s.unpaid || 0} · overdue ${s.overdue || 0} · due soon ${s.due_soon || 0} (pay within ${data.sla_hours || 48}h).`;
+        }
+        if (!items.length) {
+            body.innerHTML = '<tr><td colspan="8" style="text-align:center; color: var(--text-muted);">No completed duties in SLA board.</td></tr>';
+            return;
+        }
+        body.innerHTML = items.map((row) => {
+            const tone = row.sla_state === 'overdue'
+                ? '#ef4444'
+                : (row.sla_state === 'due_soon' ? '#f59e0b' : (row.sla_state === 'paid' ? '#10b981' : 'inherit'));
+            const units = [
+                row.total_km != null ? `${row.total_km} km` : null,
+                row.driver_hours != null ? `${row.driver_hours} hrs` : null,
+            ].filter(Boolean).join(' / ') || '—';
+            return `
+            <tr>
+                <td>${escapeHtmlDuty(row.booking_reference || '')}</td>
+                <td>${escapeHtmlDuty(row.driver_name || '')}</td>
+                <td>${escapeHtmlDuty((row.completed_at || '').slice(0, 19))}</td>
+                <td>${escapeHtmlDuty((row.pay_by_at || '').slice(0, 19))}</td>
+                <td>${row.hours_left == null ? '—' : row.hours_left}</td>
+                <td>${escapeHtmlDuty(units)}</td>
+                <td style="color:${tone}; font-weight:600;">${escapeHtmlDuty(row.sla_state || '')}</td>
+                <td>${row.payout_status ? escapeHtmlDuty(row.payout_status) + (row.payout_amount != null ? ` ₹ ${pgFinanceMoney(row.payout_amount)}` : '') : '—'}
+                    ${row.booking_id ? `<button class="btn btn-secondary" type="button" style="margin-left:0.35rem;" onclick="showCreatePgPayoutModal('${row.booking_id}')">Pay</button>` : ''}
+                </td>
+            </tr>`;
+        }).join('');
+    } catch (err) {
+        console.error(err);
+        body.innerHTML = '<tr><td colspan="8" style="text-align:center; color:#ef4444;">SLA could not be loaded.</td></tr>';
+    }
+}
+
+async function fetchRacLiveGps() {
+    const body = document.getElementById('rac-gps-live-body');
+    const count = document.getElementById('rac-gps-live-count');
+    if (!body) return;
+    body.innerHTML = '<tr><td colspan="7" style="text-align:center; color: var(--text-muted);">Loading live GPS...</td></tr>';
+    try {
+        const res = await fetch('/api/operations/gps/live', { credentials: 'same-origin' });
+        const payload = await res.json();
+        if (!res.ok || !payload.success) {
+            body.innerHTML = `<tr><td colspan="7" style="text-align:center; color:#ef4444;">${escapeHtmlDuty(payload.message || 'GPS unavailable')}</td></tr>`;
+            return;
+        }
+        const trips = (payload.data && payload.data.live_trips) || payload.live_trips || [];
+        if (count) count.textContent = `${trips.length} active`;
+        if (!trips.length) {
+            body.innerHTML = '<tr><td colspan="7" style="text-align:center; color: var(--text-muted);">No active RAC trips with GPS yet.</td></tr>';
+            return;
+        }
+        body.innerHTML = trips.map((row) => {
+            const point = row.last_point || {};
+            const latlng = point.latitude != null
+                ? `${Number(point.latitude).toFixed(5)}, ${Number(point.longitude).toFixed(5)}`
+                : 'Waiting for fix';
+            return `
+            <tr>
+                <td>${escapeHtmlDuty(row.driver_name || '')}</td>
+                <td>${escapeHtmlDuty(row.booking_reference || '')}</td>
+                <td>${escapeHtmlDuty(row.planned_start || '')}</td>
+                <td>${escapeHtmlDuty(row.cab_type || '')}</td>
+                <td>${escapeHtmlDuty((point.recorded_at || '').slice(0, 19) || '—')}</td>
+                <td>${escapeHtmlDuty(latlng)}</td>
+                <td><button class="btn btn-secondary" type="button" onclick="loadRacGpsTrail('${row.assignment_id}')">Open trail</button></td>
+            </tr>`;
+        }).join('');
+    } catch (err) {
+        console.error(err);
+        body.innerHTML = '<tr><td colspan="7" style="text-align:center; color:#ef4444;">Live GPS could not be loaded.</td></tr>';
+    }
+}
+
+async function loadRacGpsTrail(assignmentId) {
+    const panel = document.getElementById('rac-gps-trail-panel');
+    if (!panel || !assignmentId) return;
+    panel.style.display = 'block';
+    panel.innerHTML = 'Loading trail...';
+    try {
+        const res = await fetch(`/api/operations/assignments/${encodeURIComponent(assignmentId)}/gps`, {
+            credentials: 'same-origin',
+        });
+        const payload = await res.json();
+        if (!res.ok || !payload.success) {
+            panel.innerHTML = `<p style="color:#ef4444;">${escapeHtmlDuty(payload.message || 'Trail unavailable')}</p>`;
+            return;
+        }
+        const data = payload.data || payload;
+        const points = data.points || [];
+        const preview = points.slice(-8).map((p) =>
+            `${escapeHtmlDuty((p.recorded_at || '').slice(11, 19))} · ${Number(p.latitude).toFixed(5)}, ${Number(p.longitude).toFixed(5)}`
+        ).join('<br>') || 'No points yet.';
+        panel.innerHTML = `
+            <h4 style="margin:0 0 0.5rem 0;">${escapeHtmlDuty(data.booking_reference || assignmentId)} · ${escapeHtmlDuty(data.driver_name || '')}</h4>
+            <p style="margin:0 0 0.75rem 0; color: var(--text-secondary);">
+                GPS ${data.gps_km != null ? data.gps_km : '—'} km ·
+                ${data.driver_hours != null ? data.driver_hours + ' hrs' : '—'} ·
+                ${data.point_count || 0} points ·
+                ${data.live ? 'LIVE' : 'closed'} ·
+                place ${escapeHtmlDuty(data.planned_start || '')}
+            </p>
+            <div style="font-family: monospace; font-size: 0.85rem;">${preview}</div>`;
+    } catch (err) {
+        console.error(err);
+        panel.innerHTML = '<p style="color:#ef4444;">Trail could not be loaded.</p>';
+    }
+}
+
 async function fetchPgFinance(message) {
     const status = document.getElementById('pg-finance-status');
     if (status) status.textContent = message || 'Loading finance...';
@@ -4076,6 +4208,7 @@ async function fetchPgFinance(message) {
         renderPgFinanceInvoices((invoices.success && invoices.data) || []);
         renderPgFinancePayouts((payouts.success && payouts.data) || []);
         renderPgFinanceExpenses((expenses.success && expenses.data) || []);
+        fetchPgPayoutSla();
         const settlementSelect = document.getElementById('pg-finance-settlement-company');
         if (settlementSelect && !(dash.data && (dash.data.by_company || []).length)) {
             try {
@@ -4440,7 +4573,7 @@ async function submitPgExpense() {
     fetchPgFinance('Expense recorded.');
 }
 
-async function showCreatePgPayoutModal() {
+async function showCreatePgPayoutModal(prefillBookingId) {
     const [driversRes, bookingsRes] = await Promise.all([
         fetch('/api/drivers?active=true', { credentials: 'same-origin' }),
         fetch('/api/operations/bookings?status=completed', { credentials: 'same-origin' }),
@@ -4453,14 +4586,23 @@ async function showCreatePgPayoutModal() {
         `<option value="${d.id}">${escapeHtmlDuty(d.display_name)} (${escapeHtmlDuty(d.phone || '')})</option>`
     ).join('');
     const bookingOptions = bookings.slice(0, 100).map((b) =>
-        `<option value="${b.id}">${escapeHtmlDuty(b.source_booking_id || b.id)} · ${escapeHtmlDuty(b.trip_date || '')}</option>`
+        `<option value="${b.id}" ${prefillBookingId && b.id === prefillBookingId ? 'selected' : ''}>${escapeHtmlDuty(b.source_booking_id || b.id)} · ${escapeHtmlDuty(b.trip_date || '')}</option>`
     ).join('');
     const html = `
         <p id="pg-finance-payout-error" style="color:var(--danger);"></p>
         <label for="pg-fin-pay-driver">Driver</label>
         <select id="pg-fin-pay-driver" class="form-control-custom">${driverOptions}</select>
         <label for="pg-fin-pay-booking">Completed booking</label>
-        <select id="pg-fin-pay-booking" class="form-control-custom">${bookingOptions}</select>
+        <select id="pg-fin-pay-booking" class="form-control-custom" onchange="quotePgPayoutFromRate()">${bookingOptions}</select>
+        <label for="pg-fin-pay-rate-mode">Rate by</label>
+        <select id="pg-fin-pay-rate-mode" class="form-control-custom" onchange="quotePgPayoutFromRate()">
+            <option value="">Manual amount</option>
+            <option value="km">Kilometres</option>
+            <option value="hours">Hours</option>
+        </select>
+        <label for="pg-fin-pay-rate">Rate (INR per km/hr)</label>
+        <input id="pg-fin-pay-rate" class="form-control-custom" type="number" min="0" step="0.01" oninput="quotePgPayoutFromRate()">
+        <p id="pg-fin-pay-quote" style="color: var(--text-secondary);"></p>
         <label for="pg-fin-pay-amount">Amount (INR)</label>
         <input id="pg-fin-pay-amount" class="form-control-custom" type="number" min="0" step="0.01">
         <label for="pg-fin-pay-ref">Reference</label>
@@ -4470,17 +4612,55 @@ async function showCreatePgPayoutModal() {
             <button class="btn btn-secondary" type="button" onclick="closeModal()">Cancel</button>
         </div>`;
     openModal('Create driver payout', html);
+    if (prefillBookingId) quotePgPayoutFromRate();
+}
+
+async function quotePgPayoutFromRate() {
+    const mode = (document.getElementById('pg-fin-pay-rate-mode') || {}).value || '';
+    const rate = (document.getElementById('pg-fin-pay-rate') || {}).value || '';
+    const bookingId = (document.getElementById('pg-fin-pay-booking') || {}).value || '';
+    const quoteEl = document.getElementById('pg-fin-pay-quote');
+    const amountEl = document.getElementById('pg-fin-pay-amount');
+    if (!quoteEl) return;
+    if (!mode || !rate || !bookingId) {
+        quoteEl.textContent = '';
+        return;
+    }
+    try {
+        const res = await fetch('/api/finance/payout-quote', {
+            method: 'POST',
+            credentials: 'same-origin',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ booking_id: bookingId, rate_mode: mode, rate }),
+        });
+        const body = await res.json();
+        if (!res.ok || !body.success) {
+            quoteEl.textContent = body.message || 'Could not calculate amount.';
+            return;
+        }
+        const data = body.data || {};
+        quoteEl.textContent = `${data.units} ${data.rate_mode} × ₹ ${pgFinanceMoney(data.rate)} = ₹ ${pgFinanceMoney(data.amount)}`;
+        if (amountEl) amountEl.value = data.amount;
+    } catch (err) {
+        console.error(err);
+        quoteEl.textContent = 'Could not calculate amount.';
+    }
 }
 
 async function submitPgPayout() {
     const error = document.getElementById('pg-finance-payout-error');
     error.textContent = '';
+    const rateMode = (document.getElementById('pg-fin-pay-rate-mode') || {}).value || '';
     const payload = {
         driver_id: document.getElementById('pg-fin-pay-driver').value,
         booking_id: document.getElementById('pg-fin-pay-booking').value,
         amount: document.getElementById('pg-fin-pay-amount').value,
         reference: document.getElementById('pg-fin-pay-ref').value.trim() || null,
     };
+    if (rateMode) {
+        payload.rate_mode = rateMode;
+        payload.rate = document.getElementById('pg-fin-pay-rate').value;
+    }
     const res = await fetch('/api/finance/payouts', {
         method: 'POST', credentials: 'same-origin',
         headers: { 'Content-Type': 'application/json' },
@@ -4715,4 +4895,347 @@ function exportSupervisorReportCsv() {
     }
     params.set('export', 'csv');
     window.location.href = `/api/reports/${encodeURIComponent(name)}?${params.toString()}`;
+}
+
+// --- ETS corporate fleet board ---
+function etsMoney(value) {
+    const n = Number(value || 0);
+    return n.toLocaleString('en-IN', { minimumFractionDigits: 0, maximumFractionDigits: 2 });
+}
+
+function etsBranch() {
+    return (document.getElementById('ets-branch') || {}).value || '';
+}
+
+async function fetchEtsBoard() {
+    const status = document.getElementById('ets-status');
+    if (status) status.textContent = 'Loading ETS board...';
+    const branch = etsBranch();
+    const q = branch ? `?branch=${encodeURIComponent(branch)}` : '';
+    try {
+        const [dashRes, contractsRes] = await Promise.all([
+            fetch(`/api/ets/dashboard${q}`, { credentials: 'same-origin' }),
+            fetch(`/api/ets/contracts${q}`, { credentials: 'same-origin' }),
+        ]);
+        const dash = await dashRes.json();
+        const contracts = await contractsRes.json();
+        if (!dashRes.ok || !dash.success) {
+            if (status) status.textContent = dash.message || 'ETS board unavailable.';
+            return;
+        }
+        const data = dash.data || {};
+        renderEtsSummary(data.summary || {}, data.schema || {});
+        renderEtsCompanies(data.companies || []);
+        renderEtsMaintenance(data.maintenance_due || []);
+        renderEtsDocs(data.documents_due || []);
+        renderEtsContracts((contracts.success && contracts.data && contracts.data.contracts) || []);
+        if (status) {
+            const schema = data.schema || {};
+            const note = (!schema.packages || !schema.maintenance)
+                ? ' Apply migration 020 for packages + maintenance logs.'
+                : '';
+            status.textContent = `Loaded ${((data.companies) || []).length} companies.${note}`;
+        }
+    } catch (err) {
+        console.error(err);
+        if (status) status.textContent = 'ETS board could not be loaded.';
+    }
+}
+
+function renderEtsSummary(summary, schema) {
+    const el = document.getElementById('ets-summary');
+    if (!el) return;
+    el.innerHTML = `
+        <div class="stat-card"><div class="stat-info"><h3>${summary.companies || 0}</h3><p>Companies</p></div></div>
+        <div class="stat-card"><div class="stat-info"><h3>${summary.vehicles || 0}</h3><p>Linked vehicles</p></div></div>
+        <div class="stat-card"><div class="stat-info"><h3>${summary.drivers || 0}</h3><p>Linked drivers</p></div></div>
+        <div class="stat-card"><div class="stat-info"><h3>${summary.active_contracts || 0}</h3><p>Active contracts</p></div></div>
+        <div class="stat-card"><div class="stat-info"><h3>? ${etsMoney(summary.monthly_package_total)}</h3><p>Monthly packages</p></div></div>
+        <div class="stat-card"><div class="stat-info"><h3>${summary.maintenance_due || 0}</h3><p>Maintenance due</p></div></div>
+        <div class="stat-card"><div class="stat-info"><h3>${summary.documents_due || 0}</h3><p>Docs expiring</p></div></div>
+        <div class="stat-card"><div class="stat-info"><h3>${schema.packages ? 'ON' : 'OFF'}/${schema.maintenance ? 'ON' : 'OFF'}</h3><p>Packages / Maint schema</p></div></div>
+    `;
+}
+
+function renderEtsCompanies(rows) {
+    const body = document.getElementById('ets-companies-body');
+    if (!body) return;
+    if (!rows.length) {
+        body.innerHTML = '<tr><td colspan="8" style="text-align:center; color: var(--text-muted);">No corporate clients yet. Add them under Corporate Clients.</td></tr>';
+        return;
+    }
+    body.innerHTML = rows.map((row) => `
+        <tr>
+            <td>${escapeHtmlDuty(row.company_name || '')}</td>
+            <td>${row.vehicle_count || 0}</td>
+            <td>${row.driver_count || 0}</td>
+            <td>${row.active_contracts || 0}</td>
+            <td>? ${etsMoney(row.monthly_package_total)}</td>
+            <td>? ${etsMoney(row.driver_monthly_pay_total)}</td>
+            <td>${row.trips_today || 0}</td>
+            <td><button class="btn btn-secondary" type="button" onclick="loadEtsCompanyFleet('${row.company_id}')">View fleet</button></td>
+        </tr>
+    `).join('');
+}
+
+function renderEtsContracts(rows) {
+    const body = document.getElementById('ets-contracts-body');
+    if (!body) return;
+    if (!rows.length) {
+        body.innerHTML = '<tr><td colspan="8" style="text-align:center; color: var(--text-muted);">No ETS contracts yet.</td></tr>';
+        return;
+    }
+    body.innerHTML = rows.map((row) => `
+        <tr>
+            <td>${escapeHtmlDuty(row.company_name || '')}</td>
+            <td>${escapeHtmlDuty(row.route_name || '')}<div style="color:var(--text-secondary);font-size:0.85rem;">${escapeHtmlDuty(row.planned_start || '')}</div></td>
+            <td>${escapeHtmlDuty(row.cab_type || '')}</td>
+            <td>${escapeHtmlDuty(row.shift_start || '')}${row.shift_end ? '�' + escapeHtmlDuty(row.shift_end) : ''}</td>
+            <td>? ${etsMoney(row.monthly_package_amount)}</td>
+            <td>? ${etsMoney(row.driver_monthly_pay)}</td>
+            <td>${escapeHtmlDuty(row.status || '')}</td>
+            <td style="white-space:nowrap;">
+                <button class="btn btn-secondary" type="button" onclick="generateEtsTrips('${row.id}')">Generate trips</button>
+            </td>
+        </tr>
+    `).join('');
+}
+
+function renderEtsMaintenance(rows) {
+    const body = document.getElementById('ets-maintenance-body');
+    if (!body) return;
+    if (!rows.length) {
+        body.innerHTML = '<tr><td colspan="6" style="text-align:center; color: var(--text-muted);">No maintenance due in the next 30 days.</td></tr>';
+        return;
+    }
+    body.innerHTML = rows.map((row) => `
+        <tr>
+            <td>${escapeHtmlDuty(row.registration_number || '')}</td>
+            <td>${escapeHtmlDuty(row.category || '')}</td>
+            <td>${escapeHtmlDuty(row.description || '')}</td>
+            <td style="color:${row.overdue ? '#ef4444' : 'inherit'};">${escapeHtmlDuty(row.next_due_date || '')}</td>
+            <td>${escapeHtmlDuty(row.branch_code || '')}</td>
+            <td>${row.cost != null ? '? ' + etsMoney(row.cost) : '�'}</td>
+        </tr>
+    `).join('');
+}
+
+function renderEtsDocs(rows) {
+    const body = document.getElementById('ets-docs-body');
+    if (!body) return;
+    if (!rows.length) {
+        body.innerHTML = '<tr><td colspan="5" style="text-align:center; color: var(--text-muted);">No document expiries in the next 45 days.</td></tr>';
+        return;
+    }
+    body.innerHTML = rows.map((row) => `
+        <tr>
+            <td>${escapeHtmlDuty(row.registration_number || '')}</td>
+            <td>${escapeHtmlDuty(row.doc_type || '')}</td>
+            <td>${escapeHtmlDuty(row.doc_number || '')}</td>
+            <td style="color:${row.overdue ? '#ef4444' : 'inherit'};">${escapeHtmlDuty(row.expiry_date || '')}</td>
+            <td>${escapeHtmlDuty(row.branch_code || '')}</td>
+        </tr>
+    `).join('');
+}
+
+async function loadEtsCompanyFleet(companyId) {
+    const panel = document.getElementById('ets-fleet-panel');
+    if (!panel || !companyId) return;
+    panel.style.display = 'block';
+    panel.innerHTML = '<div style="padding:1rem;">Loading fleet...</div>';
+    try {
+        const res = await fetch(`/api/ets/companies/${encodeURIComponent(companyId)}/fleet`, { credentials: 'same-origin' });
+        const payload = await res.json();
+        if (!res.ok || !payload.success) {
+            panel.innerHTML = `<div style="padding:1rem;color:#ef4444;">${escapeHtmlDuty(payload.message || 'Fleet unavailable')}</div>`;
+            return;
+        }
+        const data = payload.data || {};
+        const company = data.company || {};
+        const vehicles = data.vehicles || [];
+        const drivers = data.drivers || [];
+        panel.innerHTML = `
+            <div class="dashboard-table-header"><h3 style="font-size:1.25rem;">${escapeHtmlDuty(company.name || '')} fleet</h3></div>
+            <div style="padding:1rem; display:grid; grid-template-columns:1fr 1fr; gap:1rem;">
+                <div>
+                    <h4>Vehicles (${vehicles.length})</h4>
+                    <ul>${vehicles.map((v) => `<li>${escapeHtmlDuty(v.registration_number || '')} � ${escapeHtmlDuty(v.model || '')} � ${escapeHtmlDuty(v.status || '')}</li>`).join('') || '<li>None linked</li>'}</ul>
+                </div>
+                <div>
+                    <h4>Drivers (${drivers.length})</h4>
+                    <ul>${drivers.map((d) => `<li>${escapeHtmlDuty(d.display_name || '')} � ${escapeHtmlDuty(d.phone || '')}</li>`).join('') || '<li>None linked</li>'}</ul>
+                </div>
+            </div>`;
+    } catch (err) {
+        console.error(err);
+        panel.innerHTML = '<div style="padding:1rem;color:#ef4444;">Fleet could not be loaded.</div>';
+    }
+}
+
+async function showCreateEtsContractModal() {
+    const companiesRes = await fetch('/api/companies', { credentials: 'same-origin' });
+    const companiesBody = await companiesRes.json();
+    const companies = (companiesRes.ok && companiesBody.success && companiesBody.data) || [];
+    const companyOptions = companies.map((c) =>
+        `<option value="${c.id}">${escapeHtmlDuty(c.name || '')}</option>`
+    ).join('');
+    openModal('New ETS contract', `
+        <p id="ets-contract-error" style="color:var(--danger);"></p>
+        <label>Company*</label>
+        <select id="ets-c-company" class="form-control-custom">${companyOptions}</select>
+        <label>Branch*</label>
+        <select id="ets-c-branch" class="form-control-custom">
+            <option value="BLR">Bengaluru</option>
+            <option value="HYD">Hyderabad</option>
+        </select>
+        <label>Route name*</label>
+        <input id="ets-c-route" class="form-control-custom" placeholder="Whitefield Route 3">
+        <label>Planned start</label>
+        <input id="ets-c-start" class="form-control-custom" placeholder="Pickup point">
+        <label>Cab type</label>
+        <input id="ets-c-cab" class="form-control-custom" placeholder="Sedan / Ertiga">
+        <label>Shift start* (HH:MM)</label>
+        <input id="ets-c-shift-start" class="form-control-custom" value="06:30">
+        <label>Shift end (HH:MM)</label>
+        <input id="ets-c-shift-end" class="form-control-custom" value="09:30">
+        <label>Active from* (YYYY-MM-DD)</label>
+        <input id="ets-c-from" class="form-control-custom" type="date">
+        <label>Monthly package (INR)</label>
+        <input id="ets-c-package" class="form-control-custom" type="number" min="0" step="0.01">
+        <label>Driver monthly pay (INR)</label>
+        <input id="ets-c-driver-pay" class="form-control-custom" type="number" min="0" step="0.01">
+        <label>Vehicle count</label>
+        <input id="ets-c-vehicles" class="form-control-custom" type="number" min="0" step="1">
+        <label>Status</label>
+        <select id="ets-c-status" class="form-control-custom">
+            <option value="draft">draft</option>
+            <option value="active">active</option>
+            <option value="paused">paused</option>
+            <option value="ended">ended</option>
+        </select>
+        <div style="display:flex; gap:0.5rem; margin-top:1rem;">
+            <button class="btn btn-primary" type="button" onclick="submitEtsContract()">Save contract</button>
+            <button class="btn btn-secondary" type="button" onclick="closeModal()">Cancel</button>
+        </div>
+    `);
+}
+
+async function submitEtsContract() {
+    const error = document.getElementById('ets-contract-error');
+    error.textContent = '';
+    const payload = {
+        company_id: document.getElementById('ets-c-company').value,
+        branch: document.getElementById('ets-c-branch').value,
+        route_name: document.getElementById('ets-c-route').value.trim(),
+        planned_start: document.getElementById('ets-c-start').value.trim() || null,
+        cab_type: document.getElementById('ets-c-cab').value.trim() || null,
+        shift_start: document.getElementById('ets-c-shift-start').value.trim(),
+        shift_end: document.getElementById('ets-c-shift-end').value.trim() || null,
+        active_from: document.getElementById('ets-c-from').value,
+        monthly_package_amount: document.getElementById('ets-c-package').value || null,
+        driver_monthly_pay: document.getElementById('ets-c-driver-pay').value || null,
+        vehicle_count: document.getElementById('ets-c-vehicles').value || null,
+        status: document.getElementById('ets-c-status').value,
+        days_of_week: [1, 2, 3, 4, 5],
+    };
+    const res = await fetch('/api/ets/contracts', {
+        method: 'POST', credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+    });
+    const body = await res.json();
+    if (!res.ok || !body.success) {
+        error.textContent = body.message || 'Contract could not be saved.';
+        return;
+    }
+    closeModal();
+    fetchEtsBoard();
+}
+
+async function generateEtsTrips(contractId) {
+    const from = prompt('Generate from date (YYYY-MM-DD)', new Date().toISOString().slice(0, 10));
+    if (!from) return;
+    const toDate = new Date(from);
+    toDate.setDate(toDate.getDate() + 13);
+    const to = prompt('Generate to date (YYYY-MM-DD)', toDate.toISOString().slice(0, 10));
+    if (!to) return;
+    const res = await fetch(`/api/ets/contracts/${encodeURIComponent(contractId)}/generate`, {
+        method: 'POST', credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ from, to }),
+    });
+    const body = await res.json();
+    alert((body.success ? `Inserted ${((body.data || {}).inserted) || 0} trips.` : (body.message || 'Generate failed.')));
+    fetchEtsBoard();
+}
+
+async function showCreateEtsMaintenanceModal() {
+    const vehiclesRes = await fetch('/api/vehicles?status=active', { credentials: 'same-origin' });
+    const vehiclesBody = await vehiclesRes.json();
+    const vehicles = (vehiclesRes.ok && vehiclesBody.success && vehiclesBody.data) || [];
+    const options = vehicles.map((v) =>
+        `<option value="${v.id}">${escapeHtmlDuty(v.registration_number || v.id)}</option>`
+    ).join('');
+    openModal('Log vehicle maintenance', `
+        <p id="ets-maint-error" style="color:var(--danger);"></p>
+        <label>Vehicle*</label>
+        <select id="ets-m-vehicle" class="form-control-custom">${options}</select>
+        <label>Category*</label>
+        <select id="ets-m-category" class="form-control-custom">
+            <option value="service">service</option>
+            <option value="repair">repair</option>
+            <option value="tyre">tyre</option>
+            <option value="battery">battery</option>
+            <option value="insurance">insurance</option>
+            <option value="fitness">fitness</option>
+            <option value="permit">permit</option>
+            <option value="cleaning">cleaning</option>
+            <option value="other">other</option>
+        </select>
+        <label>Description*</label>
+        <input id="ets-m-desc" class="form-control-custom">
+        <label>Service date</label>
+        <input id="ets-m-date" class="form-control-custom" type="date">
+        <label>Next due date</label>
+        <input id="ets-m-due" class="form-control-custom" type="date">
+        <label>Cost (INR)</label>
+        <input id="ets-m-cost" class="form-control-custom" type="number" min="0" step="0.01">
+        <label>Odometer km</label>
+        <input id="ets-m-odo" class="form-control-custom" type="number" min="0" step="0.1">
+        <label>Vendor</label>
+        <input id="ets-m-vendor" class="form-control-custom">
+        <div style="display:flex; gap:0.5rem; margin-top:1rem;">
+            <button class="btn btn-primary" type="button" onclick="submitEtsMaintenance()">Save</button>
+            <button class="btn btn-secondary" type="button" onclick="closeModal()">Cancel</button>
+        </div>
+    `);
+    const today = new Date().toISOString().slice(0, 10);
+    document.getElementById('ets-m-date').value = today;
+}
+
+async function submitEtsMaintenance() {
+    const error = document.getElementById('ets-maint-error');
+    error.textContent = '';
+    const payload = {
+        vehicle_id: document.getElementById('ets-m-vehicle').value,
+        category: document.getElementById('ets-m-category').value,
+        description: document.getElementById('ets-m-desc').value.trim(),
+        service_date: document.getElementById('ets-m-date').value || null,
+        next_due_date: document.getElementById('ets-m-due').value || null,
+        cost: document.getElementById('ets-m-cost').value || null,
+        odometer_km: document.getElementById('ets-m-odo').value || null,
+        vendor_name: document.getElementById('ets-m-vendor').value.trim() || null,
+    };
+    const res = await fetch('/api/ets/maintenance', {
+        method: 'POST', credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+    });
+    const body = await res.json();
+    if (!res.ok || !body.success) {
+        error.textContent = body.message || 'Maintenance could not be saved.';
+        return;
+    }
+    closeModal();
+    fetchEtsBoard();
 }

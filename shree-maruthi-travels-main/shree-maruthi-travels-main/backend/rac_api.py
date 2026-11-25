@@ -3,6 +3,7 @@ import io
 import os
 import re
 import hmac
+import uuid
 from datetime import datetime, timedelta
 from functools import wraps
 from urllib.parse import quote
@@ -21,6 +22,15 @@ COLUMN_MAPPING = {
     'SL NO': 'sl_no',
     'BOOKING ID': 'source_booking_id',
     'DATE': 'trip_date',
+    # Golden Ikon WhatsApp / sheet aliases
+    'TRIP DATE': 'trip_date',
+    'TRIP_DATE': 'trip_date',
+    'BOOKING TYPE': 'duty_type',
+    'BOOKING_TYPE': 'duty_type',
+    'TRIP TIME': 'pickup_time',
+    'TRIP_TIME': 'pickup_time',
+    'PLANNED START ADDRESS': 'planned_start',
+    'PLANNED_START_ADDRESS': 'planned_start',
     'NAME': 'source_name',
     'CAB REG NO': 'source_vehicle_no',
     'MOBIL NO': 'source_mobile',
@@ -31,6 +41,7 @@ COLUMN_MAPPING = {
     'END TIME': 'end_time',
     'TOTAL HRS SMT': 'total_hours_text',
     'CAB TYPE': 'cab_type',
+    'CAB_TYPE': 'cab_type',
     'EMP NAME': 'employee_name',
     'START KM': 'start_km',
     'END KM': 'end_km',
@@ -573,15 +584,27 @@ def _display_date(value):
     return f'{int(day)} {months[month - 1]} {year}'
 
 
+def _generate_source_booking_id(trip_date=None, planned_start=None):
+    """Create an internal booking id when Golden Ikon omits BOOKING_ID."""
+    date_part = ''
+    text = str(trip_date or '').strip()
+    match = re.match(r'^(\d{4})-(\d{2})-(\d{2})', text)
+    if match:
+        date_part = match.group(1)[2:] + match.group(2) + match.group(3)
+    else:
+        date_part = datetime.utcnow().strftime('%y%m%d')
+    place = re.sub(r'[^A-Za-z0-9]+', '', str(planned_start or ''))[:6].upper() or 'LOC'
+    return f'SMT-{date_part}-{place}-{uuid.uuid4().hex[:4].upper()}'
+
+
 def _trip_facts(booking):
+    # Driver WhatsApp: only date, time, place, cab — no booking id / duty type.
     shown = _present_booking(booking)
     return (
-        f"Booking ID: {shown.get('source_booking_id') or 'N/A'}\n"
         f"Date: {_display_date(shown.get('trip_date'))}\n"
-        f"Pickup: {shown.get('planned_start') or 'N/A'}\n"
-        f"Pickup Time: {shown.get('pickup_time') or 'N/A'}\n"
-        f"Duty Type: {shown.get('duty_type') or 'N/A'}\n"
-        f"Cab Type: {shown.get('cab_type') or 'N/A'}"
+        f"Time: {shown.get('pickup_time') or 'N/A'}\n"
+        f"Place: {shown.get('planned_start') or 'N/A'}\n"
+        f"Cab: {shown.get('cab_type') or 'N/A'}"
     )
 
 
@@ -1035,18 +1058,17 @@ def ingest_bookings():
         if not isinstance(raw, dict):
             errors.append({'booking_id': '', 'error': 'Row is not an object'})
             continue
-        source_id = str(raw.get('booking_id') or raw.get('source_booking_id') or '').strip()
-        if not source_id:
-            errors.append({'booking_id': '', 'error': 'booking_id is missing'})
-            continue
-        trip_date = _coerce_trip_date(
-            _parse_excel_date(raw.get('trip_date')) or raw.get('trip_date'),
-            source_id,
-        )
         pickup = _parse_time(raw.get('trip_time') or raw.get('pickup_time')) or str(raw.get('trip_time') or raw.get('pickup_time') or '').strip()
         duty = str(raw.get('booking_type') or raw.get('duty_type') or '').strip()
         cab = str(raw.get('cab_type') or '').strip()
         start = str(raw.get('planned_start_address') or raw.get('planned_start') or '').strip()
+        trip_date = _coerce_trip_date(
+            _parse_excel_date(raw.get('trip_date')) or raw.get('trip_date'),
+            raw.get('booking_id') or raw.get('source_booking_id'),
+        )
+        source_id = str(raw.get('booking_id') or raw.get('source_booking_id') or '').strip()
+        if not source_id:
+            source_id = _generate_source_booking_id(trip_date, start)
         ingest_source = str(payload.get('source') or raw.get('ingest_source') or 'ocr').strip() or 'ocr'
         existing = rac_store.find_one('bookings', 'source_booking_id', source_id)
         if existing:
@@ -1492,12 +1514,18 @@ def upload_excel():
             mapped[key] = _parse_number(mapped.get(key), 0)
         row_number = int(index) + 2
         missing = []
-        if not mapped.get('source_booking_id'):
-            missing.append('Booking ID is empty')
-        if not mapped.get('employee_name'):
-            missing.append('Employee name is empty')
         if not mapped.get('trip_date'):
             missing.append('Trip date is invalid or missing')
+        if not mapped.get('planned_start') and not mapped.get('pickup_time') and not mapped.get('cab_type'):
+            missing.append('Need at least place, time, or cab type')
+        # Golden Ikon rows often omit BOOKING_ID / employee name.
+        if not mapped.get('source_booking_id'):
+            mapped['source_booking_id'] = _generate_source_booking_id(
+                mapped.get('trip_date'),
+                mapped.get('planned_start'),
+            )
+        if not str(mapped.get('employee_name') or '').strip():
+            mapped['employee_name'] = 'Amazon visitor'
         booking_id = str(mapped.get('source_booking_id') or '')
         if booking_id and booking_id in existing_ids:
             missing.append('Booking ID already exists')

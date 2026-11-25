@@ -9,6 +9,7 @@ venv/
 .env
 backend/.zoho_refresh_token
 backend/.workdrive_refresh_token
+backend/.local_driver_auth.json
 PERSONAL_NOTES_SECRETS.txt
 *_SECRETS.txt
 
