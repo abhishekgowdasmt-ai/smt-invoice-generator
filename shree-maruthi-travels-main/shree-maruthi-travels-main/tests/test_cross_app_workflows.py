@@ -10,7 +10,10 @@ import sys
 import unittest
 import uuid
 from concurrent.futures import ThreadPoolExecutor
+from datetime import datetime, timedelta, timezone
+from decimal import Decimal
 from pathlib import Path
+from threading import Barrier
 
 from dotenv import load_dotenv
 
@@ -247,14 +250,14 @@ class CrossAppWorkflowTests(unittest.TestCase):
                 "Apply 012_driver_booking_lock_grant.sql to " + self.database_name
             )
 
-    def _client_booking(self, portal, trip_date, suffix=""):
+    def _client_booking(self, portal, trip_date, suffix="", duty_type="Local"):
         created = portal.post("/api/client/bookings", json={
             "branch_code": "BLR",
             "trip_date": trip_date,
             "pickup_time": "11:00",
             "pickup_location": "XApp pickup " + self.marker + suffix,
             "passenger_name": "XApp passenger " + self.marker + suffix,
-            "duty_type": "Local",
+            "duty_type": duty_type,
             "cab_type": "SUV",
             "route": "Office route",
         })
@@ -293,6 +296,16 @@ class CrossAppWorkflowTests(unittest.TestCase):
         self.assertTrue(
             any(n.get("assignment_id") == assignment_id for n in notes.get_json()["notifications"])
         )
+
+    def test_client_cancellation_visible_to_staff(self):
+        portal = self._portal()
+        booking = self._client_booking(portal, "2032-03-09", "-cancel")
+        url = "/api/client/bookings/" + booking["id"]
+        cancelled = portal.post(url + "/cancel", json={"reason": "Fixture trip no longer required"})
+        self.assertEqual(cancelled.status_code, 200, cancelled.get_json())
+        self.assertEqual(portal.get(url).get_json()["booking"]["status"], "cancelled")
+        trip = self.owner.get("/api/operations/bookings/%s/trip" % booking["id"])
+        self.assertEqual(trip.get_json()["data"]["booking"]["status"], "cancelled")
 
     def test_c_e_f_accept_start_complete_status_consistency(self):
         self._require_lock()
@@ -499,6 +512,164 @@ class CrossAppWorkflowTests(unittest.TestCase):
             json={"start_km": 1},
         )
         self.assertEqual(early_start.status_code, 409)
+
+    def _start_payout_trip(self, duty_type):
+        booking = self._client_booking(self._portal(), "2032-02-10", "-payout-" + duty_type, duty_type)
+        assigned = self.owner.post("/api/operations/bookings/%s/assign" % booking["id"], json={
+            "driver_id": self.driver_a, "vehicle_id": self.vehicle_id, "send_message": False,
+        })
+        self.assertEqual(assigned.status_code, 200, assigned.get_json())
+        duty = "/api/driver/duties/" + assigned.get_json()["data"]["assignment"]["id"]
+        driver = self._driver(self.driver_a_phone)
+        self.assertEqual(driver.post(duty + "/accept").status_code, 200)
+        self.assertEqual(driver.post(duty + "/start", json={"start_km": 100}).status_code, 200)
+        return booking["id"], driver, duty
+
+    def test_gps_replay_to_paid_payout(self):
+        bid, driver, duty = self._start_payout_trip("Local")
+        now = datetime.now(timezone.utc)
+        sample = {"client_event_id": str(uuid.uuid4()), "latitude": 12.97, "longitude": 77.59,
+                  "accuracy_m": 8, "recorded_at": (now - timedelta(seconds=30)).isoformat()}
+        first = driver.post(duty + "/gps", json=sample)
+        self.assertEqual(first.status_code, 200, first.get_json())
+        self.assertFalse(first.get_json()["duplicate"])
+        reconnected = self._driver(self.driver_a_phone)
+        replay = reconnected.post(duty + "/gps", json=sample)
+        self.assertTrue(replay.get_json()["duplicate"])
+        self.assertEqual(first.get_json()["point"]["id"], replay.get_json()["point"]["id"])
+        second = dict(sample, client_event_id=str(uuid.uuid4()), latitude=12.972, recorded_at=now.isoformat())
+        self.assertEqual(reconnected.post(duty + "/gps", json=second).status_code, 200)
+        trail = reconnected.get(duty + "/gps").get_json()
+        self.assertEqual(trail["point_count"], 2)
+        self.assertEqual(trail["gps_quality_status"], "good")
+        self.assertEqual(reconnected.post(duty + "/complete", json={"end_km": 125}).status_code, 200)
+        rated = {"booking_id": bid, "rate_mode": "km", "rate": 100}
+        quote = self.owner.post("/api/finance/payout-quote", json=rated)
+        self.assertEqual(quote.status_code, 200, quote.get_json())
+        self.assertEqual(quote.get_json()["data"]["distance_source"], "GPS")
+        amount = Decimal(str(quote.get_json()["data"]["amount"]))
+        self.assertEqual(amount, Decimal(str(trail["gps_km"])) * 100)
+        self.assertGreater(amount, 0)
+        ledger = "/api/finance/companies/%s/settlement" % self.company_id
+        before = self.owner.get(ledger).get_json()["data"]
+        made = self.owner.post("/api/finance/payouts", json=rated)
+        self.assertEqual(made.status_code, 201, made.get_json())
+        payout = made.get_json()["data"]
+        self.assertEqual(Decimal(str(payout["amount"])), amount)
+        pending = self.owner.get(ledger).get_json()["data"]
+        self.assertEqual(Decimal(pending["pending_driver_payouts"]) - Decimal(before["pending_driver_payouts"]), amount)
+        paid = self.owner.patch("/api/finance/payouts/" + payout["id"], json={"status": "paid"})
+        self.assertEqual(paid.status_code, 200, paid.get_json())
+        after = self.owner.get(ledger).get_json()["data"]
+        self.assertEqual(Decimal(after["paid_driver_payouts"]) - Decimal(before["paid_driver_payouts"]), amount)
+        self.assertEqual(after["pending_driver_payouts"], before["pending_driver_payouts"])
+        report = self.owner.get("/api/finance/payout-sla").get_json()["data"]["items"]
+        entry = next(row for row in report if row["booking_id"] == bid)
+        self.assertEqual(entry["sla_state"], "paid")
+        self.assertEqual(datetime.fromisoformat(entry["pay_by_at"]) - datetime.fromisoformat(entry["completed_at"]),
+                         timedelta(hours=48))
+
+    def test_round_trip_manual_review_and_payment(self):
+        bid, driver, duty = self._start_payout_trip("Round trip")
+        self.assertEqual(driver.post(duty + "/complete", json={"end_km": 115}).status_code, 200)
+        quote = self.owner.post("/api/finance/payout-quote", json={"booking_id": bid, "rate_mode": "km", "rate": 20})
+        self.assertEqual(quote.status_code, 400, quote.get_json())
+        payload = {"booking_id": bid, "amount": 450, "notes": "Return reviewed manually, no GPS points recorded."}
+        denied = self.owner.post("/api/finance/payouts", json=payload)
+        self.assertEqual(denied.status_code, 400, denied.get_json())
+        created = self.owner.post("/api/finance/payouts", json=dict(payload, round_trip_reviewed=True))
+        self.assertEqual(created.status_code, 201, created.get_json())
+        payout = created.get_json()["data"]
+        self.assertFalse(payout["round_trip_review_pending"])
+        paid = self.owner.patch("/api/finance/payouts/" + payout["id"], json={"status": "paid"})
+        self.assertEqual(paid.status_code, 200, paid.get_json())
+        self.assertEqual(paid.get_json()["data"]["status"], "paid")
+
+    def test_missing_gps_requires_reasoned_manual_payout(self):
+        bid, driver, duty = self._start_payout_trip("Outstation")
+        self.assertEqual(driver.post(duty + "/complete", json={"end_km": 180}).status_code, 200)
+        quote = self.owner.post("/api/finance/payout-quote", json={"booking_id": bid, "rate_mode": "km", "rate": 10})
+        self.assertEqual(quote.status_code, 400)
+        self.assertIn("GPS", quote.get_json()["message"])
+        payload = {"booking_id": bid, "amount": 350}
+        missing = self.owner.post("/api/finance/payouts", json=payload)
+        self.assertEqual(missing.status_code, 400)
+        self.assertIn("reason", missing.get_json()["message"])
+        manual = self.owner.post("/api/finance/payouts", json=dict(payload, notes="No trail. Staff reviewed the duty."))
+        self.assertEqual(manual.status_code, 201, manual.get_json())
+
+    def test_ets_partial_month_and_competing_allocations(self):
+        month = "2032-02"
+        cids = []
+        for company in (self.company_id, self.other_company_id):
+            created = self.owner.post("/api/ets/contracts", json={
+                "branch_code": "BLR", "company_id": company, "route_name": "Fixture " + self.marker,
+                "shift_start": "08:00", "active_from": month + "-10", "active_until": month + "-29",
+                "status": "active", "monthly_package_amount": 8000, "driver_monthly_pay": 2000,
+            })
+            self.assertEqual(created.status_code, 201, created.get_json())
+            cids.append(created.get_json()["data"]["contract"]["id"])
+        url = "/api/ets/monthly?month=" + month
+        def report():
+            result = self.owner.get(url)
+            self.assertEqual(result.status_code, 200, result.get_json())
+            return result.get_json()["data"]
+
+        before = {row["id"]: row for row in report()["contracts"]}
+        for cid in cids:
+            self.assertEqual(before[cid]["basis"], "Partial month")
+            self.assertIsNone(before[cid]["revenue"])
+            saved = self.owner.put(f"/api/ets/contracts/{cid}/months/{month}", json={
+                "kind": "terms", "revenue": 4000, "driver_pay": 1000, "reason": "Actual partial-month amounts",
+            })
+            self.assertEqual(saved.status_code, 200, saved.get_json())
+        receipt = self.owner.post("/api/ets/maintenance", json={
+            "vehicle_id": self.vehicle_id, "category": "service", "description": "Shared service",
+            "service_date": month + "-15", "cost": 100,
+        })
+        self.assertEqual(receipt.status_code, 201, receipt.get_json())
+        mid = receipt.get_json()["data"]["maintenance"]["id"]
+        barrier = Barrier(2)
+        def allocate(cid, amount):
+            return staff_client(OWNER).put(f"/api/ets/contracts/{cid}/months/{month}", json={
+                "kind": "maintenance", "source_id": mid, "amount": amount, "reason": "Actual share",
+            })
+        def competing(cid):
+            barrier.wait(timeout=10)
+            return allocate(cid, 70)
+        with ThreadPoolExecutor(max_workers=2) as workers:
+            results = list(workers.map(competing, cids))
+        self.assertEqual(sorted(r.status_code for r in results), [200, 400], [r.get_json() for r in results])
+        rejected = next(cid for cid, result in zip(cids, results) if result.status_code == 400)
+        self.assertEqual(allocate(rejected, 30).status_code, 200)
+        data = report()
+        cost = next(row for row in data["costs"] if row["id"] == mid)
+        self.assertEqual(Decimal(cost["unallocated"]), 0)
+        rows = [row for row in data["contracts"] if row["id"] in cids]
+        self.assertEqual(sorted(Decimal(row["contribution"]) for row in rows), [2930, 2970])
+        totals = {row["company"]: row for row in data["companies"]}
+        for row in rows:
+            self.assertEqual(row["basis"], "Staff entry")
+            self.assertEqual(Decimal(totals[row["company"]]["contribution"]), Decimal(row["contribution"]))
+
+        expense = self.owner.post("/api/finance/expenses", json={
+            "branch_id": self.branch["BLR"], "company_id": self.company_id, "category": "Parking",
+            "description": "Company-specific receipt", "amount": 50, "expense_date": month + "-17",
+        })
+        self.assertEqual(expense.status_code, 201, expense.get_json())
+        split = {"kind": "expense", "source_id": expense.get_json()["data"]["id"], "amount": 50,
+                 "reason": "Company parking charge"}
+        wrong = self.owner.put(f"/api/ets/contracts/{cids[1]}/months/{month}", json=split)
+        self.assertEqual(wrong.status_code, 400, wrong.get_json())
+        correct = self.owner.put(f"/api/ets/contracts/{cids[0]}/months/{month}", json=split)
+        self.assertEqual(correct.status_code, 200, correct.get_json())
+        scoped = staff_client("bhaskarbhaskarreddy9005@gmail.com")
+        # The standard disposable staff fixture has no branch assignments.
+        hidden = scoped.get(url)
+        self.assertEqual(hidden.status_code, 200, hidden.get_json())
+        self.assertFalse(set(cids).intersection(row["id"] for row in hidden.get_json()["data"]["contracts"]))
+        denied = scoped.put(f"/api/ets/contracts/{cids[0]}/months/{month}", json=split)
+        self.assertEqual(denied.status_code, 400, denied.get_json())
 
     def test_rac_json_untouched(self):
         self.assertEqual(self.rac_hash, digest(BACKEND / "rac_data.json"))

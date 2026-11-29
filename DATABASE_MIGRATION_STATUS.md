@@ -2,7 +2,7 @@
 
 Updated: 2026-11-29
 
-## Disposable database preflight
+## Earlier disposable database preflight
 
 Target: `smt_revision8_test` on the local PostgreSQL instance. Connection was made through the repository's local development DSN with the database name explicitly changed in process; the session ran catalog-only queries inside `BEGIN TRANSACTION READ ONLY ... ROLLBACK`. No schema or application data was changed.
 
@@ -26,7 +26,6 @@ The preflight verifies selected outcomes, not every object from migrations 001â€
 
 - `smt_dev`: not queried. The checked-in/local handoff reports missing 019 and password-hash grants, but that report is stale relative to this test DB and is not a verified current state.
 - Production: not accessed.
-- No migration was run in this session.
 
 ## Migration decisions
 
@@ -34,11 +33,13 @@ The preflight verifies selected outcomes, not every object from migrations 001â€
 - Do not apply any migration to `smt_dev` or production during this work without a separate explicit review and approval.
 - Any new migration must document affected objects/roles, forward and rollback approach, backup expectations, and disposable-DB acceptance before apply.
 
-## Approved for the disposable database
+## Applied to the disposable database
 
 | File | Purpose | State | Review gate |
 |---|---|---|---|
-| `dev-db/021_gps_client_event_id.sql` | Per-session event UUID for GPS retry | Approved for `smt_revision8_test` only, awaiting operator login | Backup and rollback notes in 021_APPLY_gps_client_event_id.txt |
-| `dev-db/022_ets_month_entries.sql` | Staff-entered monthly revenue/pay and receipt allocations | Approved for `smt_revision8_test` only, awaiting operator login | Backup, roles and rollback in 022_APPLY_ets_month_entries.txt |
+| `dev-db/021_gps_client_event_id.sql` | Per-session event UUID for GPS retry | Applied and independently verified on `smt_revision8_test` | Backup and rollback notes in 021_APPLY_gps_client_event_id.txt |
+| `dev-db/022_ets_month_entries.sql` | Staff-entered monthly revenue/pay and receipt allocations | Applied and independently verified on `smt_revision8_test` | Backup, roles and rollback in 022_APPLY_ets_month_entries.txt |
 
-The approved runner is `dev-db/apply_021_022_disposable.py`. The initial connection lacked a password. PostgreSQL also rejected the subsequent supplied credential for `postgres` at `127.0.0.1:5432/smt_revision8_test`. Neither attempt reached the backup or executed a migration. The disposable test configuration used by `tools/prompt10_acceptance_harness.py` authenticates as the application role and resolves its configured owner identity. The populated workflow tests passed through that identity. A working operator credential is still needed. On a successful run the tool archives the source database, restores it into a temporary loopback cluster, compares public table inventories and row counts, and records archive and migration checksums under `%LOCALAPPDATA%\SMT\backups`. New mobile samples send event IDs and the backend returns a clear pending-migration response until this schema exists. Existing clients without event IDs keep the legacy insert path.
+On 29 November 2026 the authenticated local pgAdmin session created a custom-format backup. PostgreSQL 16 restored the archive into a fresh cluster on a separate loopback port. The source and restore matched on all 42 public table names and their individual row counts, totaling 5,818 rows. The operator then applied 021 and 022 in a single transaction with a database, role, address, port and pre-migration schema check. A separate application connection verified the UUID column, valid unique partial index, both new tables, forced row-level security, staff policies and insert privileges.
+
+The private archive and verification receipt are under `%LOCALAPPDATA%\SMT\backups\20261129T0325513700016Z`. The receipt records the archive and migration SHA-256 digests. The application role exercised the resulting writes through Flask. [Test evidence](TESTING_REGISTER.md)

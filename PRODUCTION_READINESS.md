@@ -65,7 +65,7 @@ Do not place secrets in git. Do not rotate credentials during this milestone.
 
 Apply forward-only numbered migrations in order. Baseline for this project’s PostgreSQL features includes through **017** (app notifications grants).  
 
-The disposable preflight observed the 018 client-cancel function, the 019 OTP table and 020 ETS objects. No migration ledger was available. See `DATABASE_MIGRATION_STATUS.md` for the verified scope and current 021/022 gates.
+The disposable preflight observed the 018 client-cancel function, the 019 OTP table and 020 ETS objects. No migration ledger was available. See `DATABASE_MIGRATION_STATUS.md` for the verified scope and verified 021/022 application on the disposable database.
 
 Never apply disposable-test experiments to production without review.
 
@@ -126,14 +126,14 @@ Never apply disposable-test experiments to production without review.
 
 ## 11. Known limitations
 
-1. The current checkout serializes identical client booking retries. Concurrent disposable-database acceptance is pending.
+1. The current checkout serializes identical client booking retries. Concurrent identical requests returned the same booking in the populated PostgreSQL suite.
 2. Soft-retry returns HTTP 201 with `already: true`.
 3. Driver→client notifications use owner-mediated posting.
 4. No push notifications; clients/drivers/staff poll.
 5. No WebSockets.
 6. No scheduled background report/notification jobs.
 7. Physical Android device testing not completed in Prompt 10.
-8. The disposable database contains the 018 consistency function. A current client-cancel regression run awaits a populated identity fixture.
+8. The disposable database contains the 018 consistency function. A populated client cancelled an unassigned booking and the supervisor saw the cancelled status.
 9. Existing production SQLite/JSON/Zoho stack is not automatically replaced by PostgreSQL.
 
 ---
@@ -142,7 +142,7 @@ Never apply disposable-test experiments to production without review.
 
 | Checkpoint | Owner action |
 |------------|--------------|
-| Validate the 018 effect on `smt_revision8_test` | Retest cancellation with a disposable identity fixture |
+| 018 client cancellation on `smt_revision8_test` | Passed through the client and supervisor APIs on the populated fixture |
 | Apply 018 on `smt_dev` | Separate approval |
 | Production PostgreSQL migrate / cutover | Separate plan + approval |
 | Deploy new image | Approve SHA |
@@ -162,4 +162,4 @@ Never apply disposable-test experiments to production without review.
 
 ## November 2026 development gates
 
-GPS event retry writes require 021. Monthly accounting entries require 022. Both migrations are approved for `smt_revision8_test` after a restore-verified backup. The local PostgreSQL operator rejected the supplied credential before backup. Chrome verified outstation request and manual quote against isolated Flask. The debug APK launched both sign-in screens on the emulator. Twenty-three populated tests passed, including the client request, supervisor assignment and driver trip lifecycle. Migration-dependent write reconciliation, paid-payout verification, physical Android acceptance and release signing are outstanding.
+The local operator applied 021 and 022 on `smt_revision8_test` after verifying a full restore of 42 public tables. Populated tests exercised GPS replay, payment and company settlement, partial-month terms, concurrent allocations and branch access. A Pixel 7 emulator completed the authenticated mobile service workflow against local Flask, including an offline queue and reconciled payment. Physical Android GPS acceptance and release signing remain open. [Current test evidence](TESTING_REGISTER.md)
