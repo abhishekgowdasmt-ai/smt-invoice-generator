@@ -1,0 +1,35 @@
+Migration 022 — staff-entered ETS monthly amounts and allocations
+
+Target for first application: local disposable smt_revision8_test only.
+The owner approved 021 and 022 on that target after a restore-verified backup.
+The first run stopped at the postgres login before backup. Both are pending.
+
+Purpose and affected roles
+Migration 020 holds agreed contract rates and maintenance receipts. Migration
+009 holds expenses. Neither can record a staff decision for a particular month
+or split one source receipt among contracts. Migration 022 adds two tables
+referencing those existing records. It creates no accounting entries itself.
+Owner/staff roles can read and write through branch RLS. There are no grants
+to client/driver roles and no change to existing table policies.
+
+Before applying
+1. Verify loopback host, database name, authenticated migration operator, the
+   definitions of 009/020, referenced tables/columns, branch policies, and
+   absence of both new tables. Stop on a partial or conflicting installation.
+2. Take a complete backup with an operator able to read all rows. Verify the
+   archive and restore into the runner's private loopback scratch cluster
+   before relying on it. Do not use the restricted application role for backup.
+3. Use dev-db/apply_021_022_disposable.py for the approved 021/022 sequence.
+   Table creation, grants and RLS are transactional. FK locks on referenced
+   tables are held until commit. No data is rewritten in those source tables.
+4. Exercise partial-month entry, audit records, two contracts sharing one
+   receipt, competing allocation attempts, changes to amounts, and isolation
+   across branches. Reconcile the report before operational use.
+
+Rollback
+Disable new entry writes first. Export both new tables and their corresponding
+audit records. With separate rollback authorization, drop ets_cost_allocations
+and ets_month_entries in a transaction, without CASCADE. Dropping them loses
+the entries from the live report. The agreed amounts, expenses, maintenance,
+and existing audit history remain. A verified backup is needed to restore
+entered amounts. On the earlier schema the monthly report is read-only.

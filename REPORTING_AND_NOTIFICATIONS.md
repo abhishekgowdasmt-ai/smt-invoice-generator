@@ -1,5 +1,7 @@
 # Reporting and Notifications (Master Prompt 7)
 
+Status update (2026-11-26): existing operations and finance reports remain in place. There is not yet a dedicated ETS profitability report; the ETS board exposes monthly package and driver-pay totals, but full fleet-cost allocation and profitability reconciliation remain open. No scheduled email or real-time delivery was added.
+
 ## Implemented features
 
 ### Reporting architecture
@@ -113,6 +115,7 @@ Reports require no new schema. Notification APIs need 016 (+ 017 for working ins
 - No PDF report export (no new PDF stack).
 - No real-time push; polling only.
 - Company settlement report requires explicit `company_id`; date range does not rewrite settlement totals.
+- The ETS monthly report shows contract terms, company balances after explicit allocations, recorded hours, vehicle trips and service days. Unallocated costs stay visible by source. Historical agreed rates come from the contract as currently stored unless staff entered that month's amounts.
 - Trip duration/km omitted when source columns are null.
 - Scheduled digest emails not implemented.
 - Driver cannot call `post_client_notification` directly; client alerts after driver

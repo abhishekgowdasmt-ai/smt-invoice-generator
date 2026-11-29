@@ -9,6 +9,7 @@ import os
 import sys
 import unittest
 import uuid
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 from dotenv import load_dotenv
@@ -466,7 +467,6 @@ class CrossAppWorkflowTests(unittest.TestCase):
 
     def test_j_retry_idempotency_and_invalid_transition(self):
         self._require_lock()
-        portal = self._portal()
         body = {
             "branch_code": "BLR",
             "trip_date": "2032-01-19",
@@ -476,8 +476,12 @@ class CrossAppWorkflowTests(unittest.TestCase):
             "duty_type": "Local",
             "cab_type": "SUV",
         }
-        first = portal.post("/api/client/bookings", json=body)
-        second = portal.post("/api/client/bookings", json=body)
+        def submit_request(_):
+            client = self._portal()
+            return client.post("/api/client/bookings", json=body)
+
+        with ThreadPoolExecutor(max_workers=2) as workers:
+            first, second = workers.map(submit_request, range(2))
         self.assertEqual(first.status_code, 201, first.get_json())
         self.assertEqual(second.status_code, 201, second.get_json())
         self.assertEqual(first.get_json()["booking"]["id"], second.get_json()["booking"]["id"])

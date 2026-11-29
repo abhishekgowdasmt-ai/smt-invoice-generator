@@ -41,12 +41,16 @@ class _DutyDetailScreenState extends State<DutyDetailScreen> {
       loading = true;
       error = null;
     });
-    final result = await context.read<DriverController>().loadDuty(widget.assignmentId);
+    final result = await context.read<DriverController>().loadDuty(
+      widget.assignmentId,
+    );
     if (!mounted) return;
     setState(() {
       duty = result;
       loading = false;
-      error = result == null ? context.read<DriverController>().errorMessage : null;
+      error = result == null
+          ? context.read<DriverController>().errorMessage
+          : null;
       if (result?.readings.startKm != null) {
         _startKm.text = '${result!.readings.startKm}';
       }
@@ -80,9 +84,13 @@ class _DutyDetailScreenState extends State<DutyDetailScreen> {
             maxLines: 3,
           ),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
+            TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: const Text('Cancel'),
+            ),
             ElevatedButton(
-              onPressed: () => Navigator.pop(context, _rejectReason.text.trim()),
+              onPressed: () =>
+                  Navigator.pop(context, _rejectReason.text.trim()),
               child: const Text('Reject'),
             ),
           ],
@@ -93,9 +101,9 @@ class _DutyDetailScreenState extends State<DutyDetailScreen> {
     if (reason == null) return;
     final driver = context.read<DriverController>();
     final updated = await driver.reject(
-          widget.assignmentId,
-          reason: reason.isEmpty ? null : reason,
-        );
+      widget.assignmentId,
+      reason: reason.isEmpty ? null : reason,
+    );
     if (!mounted) return;
     if (updated == null) {
       _toast(driver.errorMessage ?? 'Reject failed');
@@ -115,10 +123,20 @@ class _DutyDetailScreenState extends State<DutyDetailScreen> {
       context: context,
       builder: (context) => AlertDialog(
         title: const Text('Start trip'),
-        content: Text('Start kilometre: $value\nConfirm only when you begin the trip.'),
+        content: Text(
+          'Start kilometre: $value\nConfirm only when you begin the trip.\n\n'
+          'GPS is collected only while this app is open and visible during an active trip. '
+          'If you are offline, saved points stay on this device until they sync.',
+        ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
-          ElevatedButton(onPressed: () => Navigator.pop(context, true), child: const Text('Start')),
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Cancel'),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Start'),
+          ),
         ],
       ),
     );
@@ -132,10 +150,13 @@ class _DutyDetailScreenState extends State<DutyDetailScreen> {
       return;
     }
     setState(() => duty = updated);
-    if (driver.errorMessage != null && driver.errorMessage!.toLowerCase().contains('location')) {
+    if (driver.errorMessage != null &&
+        driver.errorMessage!.toLowerCase().contains('location')) {
       _toast(driver.errorMessage!);
     } else {
-      _toast(driver.isTracking ? 'Trip started — GPS tracking on' : 'Trip started');
+      _toast(
+        driver.isTracking ? 'Trip started — GPS tracking on' : 'Trip started',
+      );
     }
   }
 
@@ -154,10 +175,19 @@ class _DutyDetailScreenState extends State<DutyDetailScreen> {
       context: context,
       builder: (context) => AlertDialog(
         title: const Text('Complete trip'),
-        content: Text('End kilometre: $value\nThis submits the reading to the server.'),
+        content: Text(
+          'End kilometre: $value\nThis submits the reading to the server. '
+          'Saved GPS points must sync before the trip can be completed.',
+        ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
-          ElevatedButton(onPressed: () => Navigator.pop(context, true), child: const Text('Complete')),
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Cancel'),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Complete'),
+          ),
         ],
       ),
     );
@@ -176,10 +206,12 @@ class _DutyDetailScreenState extends State<DutyDetailScreen> {
       final km = settlement['odometer_km'];
       final hrs = settlement['driver_hours'];
       final gps = settlement['gps_km'];
+      final gpsQuality = settlement['gps_quality_status'];
       _toast(
         'Completed · ${km ?? '-'} km'
         '${hrs != null ? ' · $hrs hrs' : ''}'
         '${gps != null ? ' · GPS $gps km' : ''}'
+        '${gpsQuality != null && gpsQuality != 'good' ? ' · GPS needs payout review' : ''}'
         ' · pay within 48h',
       );
     } else {
@@ -188,7 +220,8 @@ class _DutyDetailScreenState extends State<DutyDetailScreen> {
   }
 
   void _toast(String message) {
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(message)));
   }
 
   @override
@@ -198,87 +231,122 @@ class _DutyDetailScreenState extends State<DutyDetailScreen> {
       body: loading
           ? const Center(child: CircularProgressIndicator())
           : duty == null
-              ? Center(
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(error ?? 'Duty not found'),
-                      const SizedBox(height: 12),
-                      OutlinedButton(onPressed: _load, child: const Text('Retry')),
-                    ],
-                  ),
-                )
-              : ListView(
-                  padding: const EdgeInsets.all(16),
+          ? Center(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(error ?? 'Duty not found'),
+                  const SizedBox(height: 12),
+                  OutlinedButton(onPressed: _load, child: const Text('Retry')),
+                ],
+              ),
+            )
+          : ListView(
+              padding: const EdgeInsets.all(16),
+              children: [
+                Row(
                   children: [
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Text(
-                            duty!.bookingReference,
-                            style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700),
-                          ),
+                    Expanded(
+                      child: Text(
+                        duty!.bookingReference,
+                        style: const TextStyle(
+                          fontSize: 20,
+                          fontWeight: FontWeight.w700,
                         ),
-                        StatusChip(duty!.assignmentStatus, status: duty!.assignmentStatus),
-                      ],
+                      ),
                     ),
-                    const SizedBox(height: 12),
-                    _line('Trip date', duty!.tripDate),
-                    _line('Pickup time', duty!.pickupTime),
-                    _line('Pickup', duty!.pickupLocation),
-                    _line('Route', duty!.route),
-                    _line('Passenger', duty!.passengerName),
-                    _line('Passenger phone', duty!.passengerPhone),
-                    _line('Company', duty!.companyName),
-                    _line('Duty type', duty!.dutyType),
-                    _line('Cab type', duty!.cabType),
-                    _line('Remarks', duty!.remarks),
-                    _line('Booking status', duty!.bookingStatus),
-                    if (duty!.vehicle != null) ...[
-                      const SizedBox(height: 8),
-                      const Text('Vehicle', style: TextStyle(fontWeight: FontWeight.w700)),
-                      _line('Registration', duty!.vehicle!.registrationNumber),
-                      _line('Model', duty!.vehicle!.model),
-                      _line('Fuel', duty!.vehicle!.fuelType),
-                    ],
-                    if (duty!.tripSession != null) ...[
-                      const SizedBox(height: 8),
-                      const Text('Trip session', style: TextStyle(fontWeight: FontWeight.w700)),
-                      _line('Status', duty!.tripSession!.status),
-                      _line('Started', duty!.tripSession!.startedAt),
-                      _line('Ended', duty!.tripSession!.endedAt),
-                    ],
-                    const SizedBox(height: 8),
-                    const Text('Kilometre readings', style: TextStyle(fontWeight: FontWeight.w700)),
-                    _line('Start km', duty!.readings.startKm?.toString()),
-                    _line('End km', duty!.readings.endKm?.toString()),
-                    _line('Total km', duty!.readings.totalKm?.toString()),
-                    const SizedBox(height: 20),
-                    if (duty!.isPending) ...[
-                      ElevatedButton(onPressed: _accept, child: const Text('Accept duty')),
-                      const SizedBox(height: 8),
-                      OutlinedButton(onPressed: _reject, child: const Text('Reject duty')),
-                    ],
-                    if (duty!.isAccepted && !duty!.hasActiveTrip) ...[
-                      TextField(
-                        controller: _startKm,
-                        keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                        decoration: const InputDecoration(labelText: 'Start kilometre'),
-                      ),
-                      const SizedBox(height: 8),
-                      ElevatedButton(onPressed: _start, child: const Text('Start trip')),
-                    ],
-                    if (duty!.hasActiveTrip) ...[
-                      TextField(
-                        controller: _endKm,
-                        keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                        decoration: const InputDecoration(labelText: 'End kilometre'),
-                      ),
-                      const SizedBox(height: 8),
-                      ElevatedButton(onPressed: _complete, child: const Text('Complete trip')),
-                    ],
+                    StatusChip(
+                      duty!.assignmentStatus,
+                      status: duty!.assignmentStatus,
+                    ),
                   ],
                 ),
+                const SizedBox(height: 12),
+                _line('Trip date', duty!.tripDate),
+                _line('Pickup time', duty!.pickupTime),
+                _line('Pickup', duty!.pickupLocation),
+                _line('Route', duty!.route),
+                _line('Passenger', duty!.passengerName),
+                _line('Passenger phone', duty!.passengerPhone),
+                _line('Company', duty!.companyName),
+                _line('Duty type', duty!.dutyType),
+                _line('Cab type', duty!.cabType),
+                _line('Remarks', duty!.remarks),
+                _line('Booking status', duty!.bookingStatus),
+                if (duty!.vehicle != null) ...[
+                  const SizedBox(height: 8),
+                  const Text(
+                    'Vehicle',
+                    style: TextStyle(fontWeight: FontWeight.w700),
+                  ),
+                  _line('Registration', duty!.vehicle!.registrationNumber),
+                  _line('Model', duty!.vehicle!.model),
+                  _line('Fuel', duty!.vehicle!.fuelType),
+                ],
+                if (duty!.tripSession != null) ...[
+                  const SizedBox(height: 8),
+                  const Text(
+                    'Trip session',
+                    style: TextStyle(fontWeight: FontWeight.w700),
+                  ),
+                  _line('Status', duty!.tripSession!.status),
+                  _line('Started', duty!.tripSession!.startedAt),
+                  _line('Ended', duty!.tripSession!.endedAt),
+                ],
+                const SizedBox(height: 8),
+                const Text(
+                  'Kilometre readings',
+                  style: TextStyle(fontWeight: FontWeight.w700),
+                ),
+                _line('Start km', duty!.readings.startKm?.toString()),
+                _line('End km', duty!.readings.endKm?.toString()),
+                _line('Total km', duty!.readings.totalKm?.toString()),
+                const SizedBox(height: 20),
+                if (duty!.isPending) ...[
+                  ElevatedButton(
+                    onPressed: _accept,
+                    child: const Text('Accept duty'),
+                  ),
+                  const SizedBox(height: 8),
+                  OutlinedButton(
+                    onPressed: _reject,
+                    child: const Text('Reject duty'),
+                  ),
+                ],
+                if (duty!.isAccepted && !duty!.hasActiveTrip) ...[
+                  TextField(
+                    controller: _startKm,
+                    keyboardType: const TextInputType.numberWithOptions(
+                      decimal: true,
+                    ),
+                    decoration: const InputDecoration(
+                      labelText: 'Start kilometre',
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  ElevatedButton(
+                    onPressed: _start,
+                    child: const Text('Start trip'),
+                  ),
+                ],
+                if (duty!.hasActiveTrip) ...[
+                  TextField(
+                    controller: _endKm,
+                    keyboardType: const TextInputType.numberWithOptions(
+                      decimal: true,
+                    ),
+                    decoration: const InputDecoration(
+                      labelText: 'End kilometre',
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  ElevatedButton(
+                    onPressed: _complete,
+                    child: const Text('Complete trip'),
+                  ),
+                ],
+              ],
+            ),
     );
   }
 
@@ -289,7 +357,13 @@ class _DutyDetailScreenState extends State<DutyDetailScreen> {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          SizedBox(width: 120, child: Text(label, style: const TextStyle(color: Color(0xFF5C6670)))),
+          SizedBox(
+            width: 120,
+            child: Text(
+              label,
+              style: const TextStyle(color: Color(0xFF5C6670)),
+            ),
+          ),
           Expanded(child: Text(value)),
         ],
       ),

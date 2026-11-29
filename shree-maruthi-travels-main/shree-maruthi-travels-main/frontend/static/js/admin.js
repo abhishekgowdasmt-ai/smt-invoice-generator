@@ -254,38 +254,79 @@ function renderInquiries(list) {
 
         tr.innerHTML = `
             <td>
-                <strong style="color: var(--text-primary); font-size: 0.95rem;">${item.name}</strong>
-                ${item.company ? `<div style="font-size: 0.75rem; color: var(--accent);">${item.company}</div>` : ''}
+                <strong style="color: var(--text-primary); font-size: 0.95rem;">${escapeHtmlDuty(item.name)}</strong>
+                ${item.company ? `<div style="font-size: 0.75rem; color: var(--accent);">${escapeHtmlDuty(item.company)}</div>` : ''}
             </td>
             <td>
-                <div style="font-size: 0.85rem;">📞 ${item.phone}</div>
-                <div style="font-size: 0.8rem; color: var(--text-secondary);">✉️ ${item.email}</div>
+                <div style="font-size: 0.85rem;">📞 ${escapeHtmlDuty(item.phone)}</div>
+                <div style="font-size: 0.8rem; color: var(--text-secondary);">✉️ ${escapeHtmlDuty(item.email)}</div>
             </td>
             <td>
-                <span style="font-weight: 500;">${item.service_type}</span>
+                <span style="font-weight: 500;">${escapeHtmlDuty(item.service_type)}</span>
             </td>
             <td style="text-align: center;">
-                <span style="font-family: var(--font-heading); font-weight: 600;">${item.employee_count > 0 ? item.employee_count : '-'}</span>
+                <span style="font-family: var(--font-heading); font-weight: 600;">${Number(item.employee_count) > 0 ? Number(item.employee_count) : '-'}</span>
             </td>
             <td>
-                <div style="max-width: 320px; font-size: 0.8rem; line-height: 1.4; color: var(--text-secondary); white-space: pre-wrap;">${item.details || 'N/A'}</div>
+                <div style="max-width: 320px; font-size: 0.8rem; line-height: 1.4; color: var(--text-secondary); white-space: pre-wrap;">${escapeHtmlDuty(item.details || 'N/A')}</div>
             </td>
             <td style="font-size: 0.8rem; color: var(--text-muted);">
-                ${item.created_at}
+                ${escapeHtmlDuty(item.created_at)}
             </td>
             <td>
-                <select class="status-select" onchange="updateInquiryStatus(${item.id}, this.value)">
+                <select class="status-select" onchange="updateInquiryStatus(${Number(item.id)}, this.value)">
                     <option value="Pending" ${item.status === 'Pending' ? 'selected' : ''}>Pending</option>
                     <option value="In Progress" ${item.status === 'In Progress' ? 'selected' : ''}>In Progress</option>
                     <option value="Completed" ${item.status === 'Completed' ? 'selected' : ''}>Completed</option>
                 </select>
                 <div style="margin-top: 0.4rem;">
-                    <span class="status-badge ${badgeClass}">${item.status}</span>
+                    <span class="status-badge ${badgeClass}">${escapeHtmlDuty(item.status)}</span>
+                    ${String(item.service_type || "").trim().toLowerCase() === "outstation" ? `<button class="btn btn-secondary" type="button" style="margin-left:0.35rem;" onclick="openManualOutstationQuote(${Number(item.id)})">Record manual quote</button>` : ""}
                 </div>
             </td>
         `;
         tableBody.appendChild(tr);
     });
+}
+
+function openManualOutstationQuote(inquiryId) {
+    const id = Number(inquiryId);
+    if (!Number.isSafeInteger(id) || id <= 0) return;
+    const html =
+        '<p>Save an internal INR quote for this outstation request. This does not send a message to the customer.</p>' +
+        '<p id="outstation-quote-error" style="color:var(--danger);"></p>' +
+        '<label for="outstation-quote-amount">Manual quote amount (INR)</label>' +
+        '<input id="outstation-quote-amount" class="form-control-custom" type="number" min="0.01" max="10000000" step="0.01" required>' +
+        '<label for="outstation-quote-notes">Quote notes</label>' +
+        '<textarea id="outstation-quote-notes" class="form-control-custom" rows="3" maxlength="1000" placeholder="Inclusions, exclusions, validity, or other terms"></textarea>' +
+        '<div style="display:flex;gap:0.5rem;margin-top:1rem;">' +
+        '<button class="btn btn-primary" type="button" onclick="submitManualOutstationQuote(' + id + ')">Save quote</button>' +
+        '<button class="btn btn-secondary" type="button" onclick="closeModal()">Cancel</button></div>';
+    openModal('Record manual outstation quote', html);
+}
+
+async function submitManualOutstationQuote(inquiryId) {
+    const error = document.getElementById('outstation-quote-error');
+    const amount = Number(document.getElementById('outstation-quote-amount').value);
+    const notes = document.getElementById('outstation-quote-notes').value.trim();
+    if (!Number.isFinite(amount) || amount <= 0 || amount > 10000000) {
+        error.textContent = 'Enter a quote amount between INR 0.01 and INR 10,000,000.';
+        return;
+    }
+    try {
+        const res = await fetch('/api/inquiries/' + Number(inquiryId) + '/quote', {
+            method: 'POST', credentials: 'same-origin',
+            headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + smtToken },
+            body: JSON.stringify({ amount, notes }),
+        });
+        const body = await res.json();
+        if (!res.ok) { error.textContent = body.error || 'Quote could not be saved.'; return; }
+        closeModal();
+        fetchDashboardData();
+    } catch (err) {
+        console.error(err);
+        error.textContent = 'Quote could not be saved.';
+    }
 }
 
 async function updateInquiryStatus(id, newStatus) {
@@ -322,7 +363,7 @@ function filterInquiries() {
             item.name.toLowerCase().includes(searchQuery) ||
             item.email.toLowerCase().includes(searchQuery) ||
             item.phone.toLowerCase().includes(searchQuery) ||
-            item.company.toLowerCase().includes(searchQuery) ||
+            String(item.company || '').toLowerCase().includes(searchQuery) ||
             item.service_type.toLowerCase().includes(searchQuery) ||
             (item.details && item.details.toLowerCase().includes(searchQuery))
         );
@@ -3640,7 +3681,8 @@ async function showCreatePgDutyModal() {
             <div class="form-grid-2">
                 <div class="form-group-custom">
                     <label for="pg-duty-form-duty">Duty type</label>
-                    <input type="text" id="pg-duty-form-duty" class="form-control-custom">
+                    <input type="text" id="pg-duty-form-duty" class="form-control-custom" list="pg-duty-types">
+                    <datalist id="pg-duty-types"><option value="Round Trip"></option><option value="One Way"></option></datalist>
                 </div>
                 <div class="form-group-custom">
                     <label for="pg-duty-form-cab">Cab type</label>
@@ -4053,6 +4095,17 @@ function pgFinanceMoney(value) {
     return n.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 }
 
+function formatPgFinanceDateTime(value) {
+    if (!value) return '-';
+    const date = new Date(value);
+    if (Number.isNaN(date.getTime())) return String(value);
+    const formatted = new Intl.DateTimeFormat('en-IN', {
+        timeZone: 'Asia/Kolkata', day: '2-digit', month: 'short', year: 'numeric',
+        hour: '2-digit', minute: '2-digit', hour12: true,
+    }).format(date);
+    return formatted + ' IST';
+}
+
 async function fetchPgPayoutSla() {
     const body = document.getElementById('pg-finance-sla-body');
     const summary = document.getElementById('pg-finance-sla-summary');
@@ -4083,20 +4136,20 @@ async function fetchPgPayoutSla() {
                 ? '#ef4444'
                 : (row.sla_state === 'due_soon' ? '#f59e0b' : (row.sla_state === 'paid' ? '#10b981' : 'inherit'));
             const units = [
-                row.total_km != null ? `${row.total_km} km` : null,
+                row.total_km != null ? `Odometer ${row.total_km} km` : null,
                 row.driver_hours != null ? `${row.driver_hours} hrs` : null,
             ].filter(Boolean).join(' / ') || '—';
             return `
             <tr>
                 <td>${escapeHtmlDuty(row.booking_reference || '')}</td>
                 <td>${escapeHtmlDuty(row.driver_name || '')}</td>
-                <td>${escapeHtmlDuty((row.completed_at || '').slice(0, 19))}</td>
-                <td>${escapeHtmlDuty((row.pay_by_at || '').slice(0, 19))}</td>
+                <td>${escapeHtmlDuty(formatPgFinanceDateTime(row.completed_at))}</td>
+                <td>${escapeHtmlDuty(formatPgFinanceDateTime(row.pay_by_at))}</td>
                 <td>${row.hours_left == null ? '—' : row.hours_left}</td>
                 <td>${escapeHtmlDuty(units)}</td>
                 <td style="color:${tone}; font-weight:600;">${escapeHtmlDuty(row.sla_state || '')}</td>
                 <td>${row.payout_status ? escapeHtmlDuty(row.payout_status) + (row.payout_amount != null ? ` ₹ ${pgFinanceMoney(row.payout_amount)}` : '') : '—'}
-                    ${row.booking_id ? `<button class="btn btn-secondary" type="button" style="margin-left:0.35rem;" onclick="showCreatePgPayoutModal('${row.booking_id}')">Pay</button>` : ''}
+                    ${row.booking_id && !row.payout_id ? `<button class="btn btn-secondary" type="button" style="margin-left:0.35rem;" onclick="showCreatePgPayoutModal('${row.booking_id}')">Pay</button>` : ''}
                 </td>
             </tr>`;
         }).join('');
@@ -4146,8 +4199,8 @@ async function fetchRacLiveGps() {
     }
 }
 
-async function loadRacGpsTrail(assignmentId) {
-    const panel = document.getElementById('rac-gps-trail-panel');
+async function loadRacGpsTrail(assignmentId, reviewPanel) {
+    const panel = reviewPanel || document.getElementById('rac-gps-trail-panel');
     if (!panel || !assignmentId) return;
     panel.style.display = 'block';
     panel.innerHTML = 'Loading trail...';
@@ -4158,12 +4211,12 @@ async function loadRacGpsTrail(assignmentId) {
         const payload = await res.json();
         if (!res.ok || !payload.success) {
             panel.innerHTML = `<p style="color:#ef4444;">${escapeHtmlDuty(payload.message || 'Trail unavailable')}</p>`;
-            return;
+            return res.status === 404;
         }
         const data = payload.data || payload;
         const points = data.points || [];
-        const preview = points.slice(-8).map((p) =>
-            `${escapeHtmlDuty((p.recorded_at || '').slice(11, 19))} · ${Number(p.latitude).toFixed(5)}, ${Number(p.longitude).toFixed(5)}`
+        const preview = (reviewPanel ? points : points.slice(-8)).map((p) =>
+            `${escapeHtmlDuty(formatPgFinanceDateTime(p.recorded_at))} · ${Number(p.latitude).toFixed(5)}, ${Number(p.longitude).toFixed(5)}`
         ).join('<br>') || 'No points yet.';
         panel.innerHTML = `
             <h4 style="margin:0 0 0.5rem 0;">${escapeHtmlDuty(data.booking_reference || assignmentId)} · ${escapeHtmlDuty(data.driver_name || '')}</h4>
@@ -4171,10 +4224,13 @@ async function loadRacGpsTrail(assignmentId) {
                 GPS ${data.gps_km != null ? data.gps_km : '—'} km ·
                 ${data.driver_hours != null ? data.driver_hours + ' hrs' : '—'} ·
                 ${data.point_count || 0} points ·
+                ${escapeHtmlDuty(data.gps_quality_status || 'unassessed')} GPS quality ·
                 ${data.live ? 'LIVE' : 'closed'} ·
                 place ${escapeHtmlDuty(data.planned_start || '')}
             </p>
-            <div style="font-family: monospace; font-size: 0.85rem;">${preview}</div>`;
+            <p>${(data.gps_quality_issues || []).map(escapeHtmlDuty).join(' ')}</p>
+            <div style="font-family: monospace; font-size: 0.85rem; max-height:16rem; overflow:auto;">${preview}</div>`;
+        return true;
     } catch (err) {
         console.error(err);
         panel.innerHTML = '<p style="color:#ef4444;">Trail could not be loaded.</p>';
@@ -4302,8 +4358,11 @@ function renderPgFinancePayouts(rows) {
     body.innerHTML = rows.map((row) => {
         let actions = '—';
         if (row.status === 'pending') {
+            const payAction = row.round_trip_review_pending
+                ? `<button class="btn btn-secondary" type="button" onclick="showCreatePgPayoutModal('${row.booking_id}', '${row.id}')">Review payout</button>`
+                : `<button class="btn btn-secondary" type="button" onclick="markPgPayoutPaid('${row.id}')">Mark paid</button>`;
             actions = `
-                <button class="btn btn-secondary" type="button" onclick="markPgPayoutPaid('${row.id}')">Mark paid</button>
+                ${payAction}
                 <button class="btn btn-secondary" type="button" onclick="cancelPgPayout('${row.id}')">Cancel</button>`;
         }
         return `
@@ -4573,7 +4632,7 @@ async function submitPgExpense() {
     fetchPgFinance('Expense recorded.');
 }
 
-async function showCreatePgPayoutModal(prefillBookingId) {
+async function showCreatePgPayoutModal(prefillBookingId, reviewPayoutId) {
     const [driversRes, bookingsRes] = await Promise.all([
         fetch('/api/drivers?active=true', { credentials: 'same-origin' }),
         fetch('/api/operations/bookings?status=completed', { credentials: 'same-origin' }),
@@ -4585,15 +4644,31 @@ async function showCreatePgPayoutModal(prefillBookingId) {
     const driverOptions = drivers.map((d) =>
         `<option value="${d.id}">${escapeHtmlDuty(d.display_name)} (${escapeHtmlDuty(d.phone || '')})</option>`
     ).join('');
-    const bookingOptions = bookings.slice(0, 100).map((b) =>
-        `<option value="${b.id}" ${prefillBookingId && b.id === prefillBookingId ? 'selected' : ''}>${escapeHtmlDuty(b.source_booking_id || b.id)} · ${escapeHtmlDuty(b.trip_date || '')}</option>`
+    // An SLA row may be older than the booking register's latest page.
+    let selected = bookings.find(b => b.id === prefillBookingId);
+    if (prefillBookingId && !selected) {
+        const res = await fetch(`/api/operations/bookings/${encodeURIComponent(prefillBookingId)}/assignments`, { credentials: 'same-origin' });
+        if (!res.ok) { alert('Could not load the completed booking.'); return; }
+        selected = (await res.json()).data.booking;
+    }
+    const choices = prefillBookingId
+        ? [selected]
+        : bookings;
+    const bookingOptions = choices.map((b) =>
+        `<option value="${b.id}" data-round-trip="${Boolean(reviewPayoutId || b.round_trip)}">${escapeHtmlDuty(b.source_booking_id || b.id)} · ${escapeHtmlDuty(b.trip_date || '')}</option>`
     ).join('');
     const html = `
         <p id="pg-finance-payout-error" style="color:var(--danger);"></p>
         <label for="pg-fin-pay-driver">Driver</label>
-        <select id="pg-fin-pay-driver" class="form-control-custom">${driverOptions}</select>
+        <select id="pg-fin-pay-driver" class="form-control-custom" ${reviewPayoutId ? 'disabled' : ''}><option value="">Driver from completed duty</option>${driverOptions}</select>
         <label for="pg-fin-pay-booking">Completed booking</label>
-        <select id="pg-fin-pay-booking" class="form-control-custom" onchange="quotePgPayoutFromRate()">${bookingOptions}</select>
+        <select id="pg-fin-pay-booking" class="form-control-custom" onchange="selectPgPayoutDuty()">${bookingOptions}</select>
+        <label><input type="checkbox" id="pg-fin-pay-round-trip" onchange="preparePgPayoutReview()"> Round trip</label>
+        <div id="pg-fin-pay-review" hidden>
+            <div id="pg-fin-pay-trail"></div>
+            <button type="button" class="btn btn-secondary" onclick="preparePgPayoutReview()">Reload trail</button>
+            <label><input type="checkbox" id="pg-fin-pay-reviewed"> I reviewed the available GPS evidence for this round trip.</label>
+        </div>
         <label for="pg-fin-pay-rate-mode">Rate by</label>
         <select id="pg-fin-pay-rate-mode" class="form-control-custom" onchange="quotePgPayoutFromRate()">
             <option value="">Manual amount</option>
@@ -4605,14 +4680,62 @@ async function showCreatePgPayoutModal(prefillBookingId) {
         <p id="pg-fin-pay-quote" style="color: var(--text-secondary);"></p>
         <label for="pg-fin-pay-amount">Amount (INR)</label>
         <input id="pg-fin-pay-amount" class="form-control-custom" type="number" min="0" step="0.01">
+        <label for="pg-fin-pay-notes">Payout notes / manual amount reason</label>
+        <textarea id="pg-fin-pay-notes" class="form-control-custom" rows="3" placeholder="For round trips or missing GPS, describe the evidence for this amount and any gaps."></textarea>
         <label for="pg-fin-pay-ref">Reference</label>
         <input id="pg-fin-pay-ref" class="form-control-custom">
         <div style="display:flex; gap:0.5rem; margin-top:1rem;">
-            <button class="btn btn-primary" type="button" onclick="submitPgPayout()">Save pending payout</button>
+            <button class="btn btn-primary" type="button" id="pg-fin-pay-save" data-payout="${reviewPayoutId || ''}" onclick="submitPgPayout()">${reviewPayoutId ? 'Save reviewed amount' : 'Save pending payout'}</button>
             <button class="btn btn-secondary" type="button" onclick="closeModal()">Cancel</button>
         </div>`;
-    openModal('Create driver payout', html);
-    if (prefillBookingId) quotePgPayoutFromRate();
+    openModal(reviewPayoutId ? 'Review driver payout' : 'Create driver payout', html);
+    selectPgPayoutDuty();
+}
+
+function selectPgPayoutDuty() {
+    const selected = document.getElementById('pg-fin-pay-booking').selectedOptions[0];
+    const roundTrip = document.getElementById('pg-fin-pay-round-trip');
+    roundTrip.checked = selected?.dataset.roundTrip === 'true';
+    roundTrip.disabled = roundTrip.checked;
+    preparePgPayoutReview();
+}
+
+async function preparePgPayoutReview() {
+    const bookingId = document.getElementById('pg-fin-pay-booking').value;
+    const required = document.getElementById('pg-fin-pay-round-trip').checked;
+    const mode = document.getElementById('pg-fin-pay-rate-mode');
+    const reviewed = document.getElementById('pg-fin-pay-reviewed');
+    const trail = document.createElement('div');
+    document.getElementById('pg-fin-pay-trail').replaceChildren(trail);
+    document.getElementById('pg-fin-pay-review').hidden = !required;
+    reviewed.checked = false;
+    reviewed.disabled = true;
+    mode.disabled = required;
+    if (required) mode.value = '';
+    quotePgPayoutFromRate();
+    if (!required || !bookingId) return;
+    trail.textContent = 'Loading completed duty…';
+    try {
+        const res = await fetch(`/api/operations/bookings/${encodeURIComponent(bookingId)}/assignments`, { credentials: 'same-origin' });
+        const body = await res.json();
+        if (!res.ok || !body.success) throw new Error();
+        const assignment = body.data.assignments.find(a => a.status === 'completed');
+        let available = true;
+        if (assignment) {
+            available = await loadRacGpsTrail(assignment.id, trail);
+        } else {
+            trail.textContent = 'No completed assignment or GPS trail is available. Document the evidence for the manual amount.';
+        }
+        if (trail.isConnected) {
+            const booking = body.data.booking;
+            const readings = document.createElement('p');
+            readings.textContent = `Planned start: ${booking.planned_start || 'unrecorded'} · Odometer: ${booking.start_km ?? '—'} to ${booking.end_km ?? '—'} km · Recorded distance: ${booking.total_km ?? '—'} km`;
+            trail.prepend(readings);
+            reviewed.disabled = !available;
+        }
+    } catch {
+        trail.textContent = 'Could not load duty records. Reload the trail to review this payout.';
+    }
 }
 
 async function quotePgPayoutFromRate() {
@@ -4622,6 +4745,12 @@ async function quotePgPayoutFromRate() {
     const quoteEl = document.getElementById('pg-fin-pay-quote');
     const amountEl = document.getElementById('pg-fin-pay-amount');
     if (!quoteEl) return;
+    const revision = String(Number(quoteEl.dataset.revision || 0) + 1);
+    quoteEl.dataset.revision = revision;
+    if (amountEl) {
+        amountEl.readOnly = Boolean(mode);
+        amountEl.value = '';
+    }
     if (!mode || !rate || !bookingId) {
         quoteEl.textContent = '';
         return;
@@ -4634,16 +4763,18 @@ async function quotePgPayoutFromRate() {
             body: JSON.stringify({ booking_id: bookingId, rate_mode: mode, rate }),
         });
         const body = await res.json();
+        if (quoteEl.dataset.revision !== revision) return;
         if (!res.ok || !body.success) {
             quoteEl.textContent = body.message || 'Could not calculate amount.';
+            if (amountEl) amountEl.value = '';
             return;
         }
         const data = body.data || {};
-        quoteEl.textContent = `${data.units} ${data.rate_mode} × ₹ ${pgFinanceMoney(data.rate)} = ₹ ${pgFinanceMoney(data.amount)}`;
+        quoteEl.textContent = (data.distance_source ? data.distance_source + ' ' : '') + `${data.units} ${data.rate_mode} x INR ${pgFinanceMoney(data.rate)} = INR ${pgFinanceMoney(data.amount)}`;
         if (amountEl) amountEl.value = data.amount;
     } catch (err) {
         console.error(err);
-        quoteEl.textContent = 'Could not calculate amount.';
+        if (quoteEl.dataset.revision === revision) quoteEl.textContent = 'Could not calculate amount.';
     }
 }
 
@@ -4651,18 +4782,28 @@ async function submitPgPayout() {
     const error = document.getElementById('pg-finance-payout-error');
     error.textContent = '';
     const rateMode = (document.getElementById('pg-fin-pay-rate-mode') || {}).value || '';
+    const editing = document.getElementById('pg-fin-pay-save').dataset.payout;
+    const roundTrip = document.getElementById('pg-fin-pay-round-trip').checked;
+    const reviewed = document.getElementById('pg-fin-pay-reviewed');
+    if (roundTrip && (reviewed.disabled || !reviewed.checked)) {
+        error.textContent = 'Review the available GPS evidence before recording the manual amount.';
+        return;
+    }
     const payload = {
+        round_trip_reviewed: roundTrip && reviewed.checked,
         driver_id: document.getElementById('pg-fin-pay-driver').value,
         booking_id: document.getElementById('pg-fin-pay-booking').value,
         amount: document.getElementById('pg-fin-pay-amount').value,
+        notes: document.getElementById('pg-fin-pay-notes').value.trim() || null,
         reference: document.getElementById('pg-fin-pay-ref').value.trim() || null,
     };
     if (rateMode) {
         payload.rate_mode = rateMode;
         payload.rate = document.getElementById('pg-fin-pay-rate').value;
     }
-    const res = await fetch('/api/finance/payouts', {
-        method: 'POST', credentials: 'same-origin',
+    if (editing && !payload.reference) delete payload.reference;
+    const res = await fetch(editing ? `/api/finance/payouts/${encodeURIComponent(editing)}` : '/api/finance/payouts', {
+        method: editing ? 'PATCH' : 'POST', credentials: 'same-origin',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload),
     });
@@ -4672,7 +4813,7 @@ async function submitPgPayout() {
         return;
     }
     closeModal();
-    fetchPgFinance('Payout created.');
+    fetchPgFinance(editing ? 'Reviewed payout saved.' : 'Payout created.');
 }
 
 async function markPgPayoutPaid(payoutId) {
@@ -4908,6 +5049,7 @@ function etsBranch() {
 }
 
 async function fetchEtsBoard() {
+    loadEtsMonth();
     const status = document.getElementById('ets-status');
     if (status) status.textContent = 'Loading ETS board...';
     const branch = etsBranch();
@@ -4951,6 +5093,7 @@ function renderEtsSummary(summary, schema) {
         <div class="stat-card"><div class="stat-info"><h3>${summary.drivers || 0}</h3><p>Linked drivers</p></div></div>
         <div class="stat-card"><div class="stat-info"><h3>${summary.active_contracts || 0}</h3><p>Active contracts</p></div></div>
         <div class="stat-card"><div class="stat-info"><h3>? ${etsMoney(summary.monthly_package_total)}</h3><p>Monthly packages</p></div></div>
+        <div class="stat-card"><div class="stat-info"><h3>INR ${etsMoney(summary.monthly_contract_contribution_before_vehicle_costs)}</h3><p>Contribution before vehicle costs</p></div></div>
         <div class="stat-card"><div class="stat-info"><h3>${summary.maintenance_due || 0}</h3><p>Maintenance due</p></div></div>
         <div class="stat-card"><div class="stat-info"><h3>${summary.documents_due || 0}</h3><p>Docs expiring</p></div></div>
         <div class="stat-card"><div class="stat-info"><h3>${schema.packages ? 'ON' : 'OFF'}/${schema.maintenance ? 'ON' : 'OFF'}</h3><p>Packages / Maint schema</p></div></div>
@@ -4961,7 +5104,7 @@ function renderEtsCompanies(rows) {
     const body = document.getElementById('ets-companies-body');
     if (!body) return;
     if (!rows.length) {
-        body.innerHTML = '<tr><td colspan="8" style="text-align:center; color: var(--text-muted);">No corporate clients yet. Add them under Corporate Clients.</td></tr>';
+        body.innerHTML = '<tr><td colspan="9" style="text-align:center; color: var(--text-muted);">No corporate clients yet. Add them under Corporate Clients.</td></tr>';
         return;
     }
     body.innerHTML = rows.map((row) => `
@@ -4972,6 +5115,7 @@ function renderEtsCompanies(rows) {
             <td>${row.active_contracts || 0}</td>
             <td>? ${etsMoney(row.monthly_package_total)}</td>
             <td>? ${etsMoney(row.driver_monthly_pay_total)}</td>
+            <td>INR ${etsMoney(row.monthly_contract_contribution_before_vehicle_costs)}</td>
             <td>${row.trips_today || 0}</td>
             <td><button class="btn btn-secondary" type="button" onclick="loadEtsCompanyFleet('${row.company_id}')">View fleet</button></td>
         </tr>

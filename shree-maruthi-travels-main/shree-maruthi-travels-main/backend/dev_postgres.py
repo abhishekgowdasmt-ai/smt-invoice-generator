@@ -9,6 +9,8 @@ import uuid
 from datetime import date
 from decimal import Decimal
 
+from shared_api_contracts import is_round_trip
+
 
 def development_database_url():
     return (os.environ.get("SMT_DEV_DATABASE_URL") or "").strip().strip('"')
@@ -2796,6 +2798,7 @@ def _booking_shape(row):
         "pickup_time": _booking_value(pickup_time),
         "end_time": _booking_value(end_time),
         "duty_type": duty_type,
+        "round_trip": is_round_trip(duty_type),
         "cab_type": cab_type,
         "planned_start": planned_start,
         "route_text": route_text,

@@ -1,6 +1,8 @@
 # ETS corporate fleet (packages + maintenance)
 
-Built on the existing monorepo (website + Flask/Postgres). Does **not** use the Desktop demo Flutter shell. Outstation remains deferred.
+Built on the existing monorepo (website + Flask/Postgres). Does **not** use the Desktop demo Flutter shell.
+
+Status update (2026-11-27): the monthly account board shows contract and company balances and vehicle use by completed duty. Partial months require staff-entered revenue and pay. Costs stay separate until staff allocate actual INR amounts. Calendar periods use contract dates. Current agreed terms can change over time; a saved monthly entry fixes the revenue and driver pay for that period. Saving entries and allocations requires pending migration 022.
 
 ## What was completed
 

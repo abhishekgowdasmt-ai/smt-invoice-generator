@@ -17,18 +17,23 @@ class ApiException implements Exception {
 
 class ApiClient {
   ApiClient({http.Client? client, String? baseUrl})
-      : _client = client ?? http.Client(),
-        baseUrl = (baseUrl ?? AppConfig.apiBaseUrl).replaceAll(RegExp(r'/$'), '');
+    : _client = client ?? http.Client(),
+      baseUrl = (baseUrl ?? AppConfig.apiBaseUrl).replaceAll(RegExp(r'/$'), '');
 
   final http.Client _client;
   final String baseUrl;
   String? _token;
+  int _session = 0;
+  void Function()? onSessionChanged;
   void Function()? onUnauthorized;
 
   String? get currentToken => _token;
 
   void setToken(String? token) {
+    if (_token == token) return;
     _token = token;
+    _session++;
+    onSessionChanged?.call();
   }
 
   Map<String, String> _headers({bool auth = true}) {
@@ -43,7 +48,13 @@ class ApiClient {
   }
 
   Future<Map<String, dynamic>> get(String path, {bool auth = true}) async {
-    return _send(() => _client.get(Uri.parse('$baseUrl$path'), headers: _headers(auth: auth)));
+    return _send(
+      () => _client.get(
+        Uri.parse('$baseUrl$path'),
+        headers: _headers(auth: auth),
+      ),
+      auth: auth,
+    );
   }
 
   Future<Map<String, dynamic>> post(
@@ -57,6 +68,7 @@ class ApiClient {
         headers: _headers(auth: auth),
         body: jsonEncode(body ?? <String, dynamic>{}),
       ),
+      auth: auth,
     );
   }
 
@@ -71,14 +83,26 @@ class ApiClient {
         headers: _headers(auth: auth),
         body: jsonEncode(body ?? <String, dynamic>{}),
       ),
+      auth: auth,
     );
   }
 
   Future<Map<String, dynamic>> delete(String path, {bool auth = true}) async {
-    return _send(() => _client.delete(Uri.parse('$baseUrl$path'), headers: _headers(auth: auth)));
+    return _send(
+      () => _client.delete(
+        Uri.parse('$baseUrl$path'),
+        headers: _headers(auth: auth),
+      ),
+      auth: auth,
+    );
   }
 
-  Future<Map<String, dynamic>> _send(Future<http.Response> Function() send) async {
+  Future<Map<String, dynamic>> _send(
+    Future<http.Response> Function() send, {
+    required bool auth,
+  }) async {
+    final session = _session;
+    final authenticated = auth && _token != null;
     late http.Response response;
     try {
       response = await send().timeout(const Duration(seconds: 25));
@@ -88,15 +112,21 @@ class ApiClient {
         statusCode: 0,
       );
     }
+    if (session != _session) {
+      throw ApiException('Account changed while the request was running.');
+    }
     Map<String, dynamic> payload;
     try {
       final decoded = jsonDecode(response.body);
       payload = decoded is Map<String, dynamic> ? decoded : <String, dynamic>{};
     } on FormatException {
-      throw ApiException('Unexpected server response.', statusCode: response.statusCode);
+      throw ApiException(
+        'Unexpected server response.',
+        statusCode: response.statusCode,
+      );
     }
     if (response.statusCode == 401) {
-      onUnauthorized?.call();
+      if (authenticated) onUnauthorized?.call();
       throw ApiException(
         payload['message'] as String? ?? 'Session expired. Sign in again.',
         statusCode: 401,

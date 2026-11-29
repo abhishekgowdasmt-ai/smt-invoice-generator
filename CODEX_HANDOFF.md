@@ -2,10 +2,24 @@
 
 **Purpose:** Single source of truth for continuing development in Codex.  
 **Owner / engineer context:** Abhishek (Software Engineer), Shree Maruthi Travels.  
-**Document date:** 2026-11-25  
+**Document date:** 2026-11-29
 **App version marker:** `VERSION` → `1.0.0`  
 **Primary working tree:** `smt-invoice-generator-main/`  
-**Backend git tip (local):** `d666068` — SMT Mobile Phases 2–8 recorded; earlier OTP + Phase 1 commits present.
+**Continuation baseline:** The Cursor checkout began at local `b1eb46f`, five commits ahead of its then-current upstream. The current implementation and evidence are summarized in [Development progress](DEVELOPMENT_PROGRESS.md).
+
+## 0.1 Codex continuation update (2026-11-29)
+
+This update supersedes stale status statements below where they conflict.
+
+- The inspected checkout is the nested Git repository under `smt-invoice-generator-main/`; actual application source is in `shree-maruthi-travels-main/shree-maruthi-travels-main/`.
+- Catalog preflight used read-only queries on local `smt_revision8_test`. The later workflow tests wrote synthetic records on that same disposable database. Selected effects of migrations 018, 019, and 020 are present there. No migration ledger was found. `smt_dev` and production were not queried.
+- Migration 021 for `gps_positions.client_event_id` is prepared in `dev-db/021_gps_client_event_id.sql` with apply/rollback notes; it has **not** been applied. GPS client retries require that migration before the new mobile outbox can sync.
+- The owner has approved these operating rules: GPS trail distance is payable; low-quality or missing GPS blocks km-rate quotes; a documented manual amount is allowed; the payout SLA is 48 elapsed hours from trip completion and displays in `Asia/Kolkata`; mobile tracking is foreground-only with offline buffering; initial outstation scope is public request plus staff-entered manual quote, with no automatic pricing or payment collection.
+- Staff review round-trip GPS evidence on the supervisor website and enter a manual amount and reason. The backend records the reviewer and blocks automated km/hour pricing and payment of unreviewed pending round trips. Staff can mark a legacy booking as a round trip during payout entry.
+- Current code changes cover GPS quality and payout consistency, foreground queueing, retry-safe client booking requests, OTP request serialization, an ETS dashboard aggregate correction, legacy outstation requests/quotes, and removal of a dormant default RAC admin seed. They are not deployed and no real message was sent.
+- Passed 38 focused Python tests, 10 isolated Flask tests, read-only PostgreSQL staff queries and 16 Flutter tests. Dart analysis was clean. Chrome verified the outstation request through persisted staff quote on local Flask and exercised ETS forms with mocked responses. The debug APK opened both sign-in screens on a Pixel 7 emulator. The disposable application fixture then passed 23 PostgreSQL tests covering the cross-app lifecycle, client portal, driver OTP, mobile staff authentication and client trip visibility. Authenticated device trips and physical GPS testing remain open.
+- The monthly ETS report shows agreed terms, vehicle use and shared costs. Staff enter actual amounts for partial months and allocate costs explicitly. Migration 022 provides storage for those entries and allocations.
+- The owner approved migrations 021 and 022 only on local `smt_revision8_test` after a restore-verified backup. The restricted app login completed read-only preflight. PostgreSQL rejected the supplied credential for the `postgres` operator. The separate application owner fixture works. The runner stopped before backup or schema changes. See `DATABASE_MIGRATION_STATUS.md`.
 
 ---
 
@@ -130,9 +144,9 @@ Soft-retry: identical unassigned client requests within **2 minutes** return exi
 | Reports JSON + CSV | Done |
 | Cross-app workflow tests | Done on disposable DB |
 | Master Prompts 1–10 automated verification | Done on `smt_revision8_test` |
-| Driver OTP APIs + migration **019** SQL | Code done; **019 not applied to `smt_dev`** |
-| Client cancel fix migration **018** | SQL prepared; **not applied** (awaiting approval) |
-| ETS packages / maintenance **020** | SQL present; treat as optional / verify before apply |
+| Driver OTP APIs + migration **019** SQL | Implemented. Selected 019 effects verified on the disposable DB. Current `smt_dev` state is unverified. |
+| Client cancel fix migration **018** | Selected 018 function effect verified on `smt_revision8_test`. Other targets unverified. |
+| ETS packages / maintenance **020** | Selected 020 package and maintenance objects verified on the disposable DB. |
 
 ### 5.2 Supervisor Website (`/admin`)
 
@@ -209,15 +223,15 @@ On Abhishek’s machine, `smt_dev` was missing:
 1. Table `driver_auth_otps` (migration **019** not applied as postgres).
 2. Column grants `GRANT SELECT/UPDATE (password_hash) ON users TO smt_owner` (from **010** / **011**) — selecting `password_hash` as `smt_owner` fails with `InsufficientPrivilege`.
 
-**Mitigation shipped in backend (local-dev only):**
+**Mitigation present in backend (local-dev only):**
 
 - `backend/local_driver_auth_store.py` + gitignored `backend/.local_driver_auth.json`
 - Password hashes + OTP challenges can live in the local file store when PG OTP table / hash grants are missing
 - `SMT_OTP_DEV_EXPOSE=yes` returns `dev_code` so the Flutter app auto-fills OTP when WhatsApp bridge is down
 
-Use a disposable driver fixture for emulator testing. Keep its sign-in details outside Git.
+Do not store emulator login credentials in this handoff. Use a disposable test identity created and reviewed specifically for local testing.
 
-**Proper fix still required for production / clean DB:** apply **010** grants (if missing) + **019** as postgres, run WhatsApp bridge, disable `SMT_OTP_DEV_EXPOSE`.
+**Database status:** selected 019 table/policy and password-hash grant effects were observed in `smt_revision8_test`. The current `smt_dev` state is unverified. Production status was not accessed. Keep `SMT_OTP_DEV_EXPOSE` disabled outside isolated local development, and do not send real OTPs during repository tests.
 
 ---
 
@@ -225,12 +239,12 @@ Use a disposable driver fixture for emulator testing. Keep its sign-in details o
 
 | Priority | Item | Notes |
 |----------|------|-------|
-| High | Apply migration **018** on approved DBs | Fixes client cancel COMMIT privilege |
-| High | Apply migration **019** on `smt_dev` / prod (approved) | Real OTP table; retire local OTP file fallback |
-| High | Restore / verify `password_hash` column grants for `smt_owner` | From `010_driver_app.sql` / `011_client_portal.sql` |
+| High | Restore-verify a backup and apply approved 021/022 on the disposable target | GPS retry and monthly ETS writes are pending the operator login |
+| High | Verify migration effects on `smt_dev` only if separately authorized | 018/019/020 were checked only on disposable `smt_revision8_test`; production not accessed |
+| High | Use the verified disposable configuration for authenticated suites | Its configured application owner passed the workflow tests without reseeding existing identities |
 | High | Production PostgreSQL cutover plan + owner approval | See `PRODUCTION_READINESS.md` — **not authorized yet** |
-| Medium | Soft-retry concurrency safety | Documented; optional future migration |
-| Medium | Physical device / full emulator UX acceptance | Debug APK was installed on Pixel 7 in local work; deepen E2E |
+| Medium | Client request idempotency end-to-end validation | Advisory lock code added without schema change; DB-backed concurrency test remains unverified |
+| Medium | Physical device / full emulator UX acceptance | Evidence conflicts across older reports; treat device acceptance as not verified |
 | Medium | Release APK rebuild when Gradle network OK | Offline debug APK path used previously |
 | Medium | WhatsApp bridge always-on for real OTP | Default `WA_BRIDGE_URL=http://127.0.0.1:3100` |
 | Low | SMS OTP provider | Explicitly not configured |
@@ -245,7 +259,7 @@ Use a disposable driver fixture for emulator testing. Keep its sign-in details o
 |-----|-----------|------------|---------------------|
 | Supervisor web | Cookie `smt_staff` (+ Bearer) | `STAFF_TOKEN` | Allowlisted email → `users` owner/staff |
 | Supervisor mobile | Bearer staff token | same | Same allowlist + `accepted_staff` |
-| Driver | Bearer | `DRIVER_TOKEN` (fallback `STAFF_TOKEN`) | Token `uid`/`did` → `current_driver_id()` |
+| Driver | Bearer | `DRIVER_TOKEN` (local fallback `STAFF_TOKEN`) | Token `uid`/`did` → `current_driver_id()` |
 | Client | Cookie `smt_client` | `CLIENT_TOKEN` (fallback `STAFF_TOKEN`) | Token → `client_can_company` |
 
 **Hard rules:**
@@ -437,4 +451,4 @@ Master Prompt 10 acceptance: **Conclusion B** — development-complete for scope
 
 ## 15. One-paragraph elevator summary
 
-Shree Maruthi Travels is migrating from a Flask + SQLite/RAC/Zoho stack toward a **shared PostgreSQL operations register** powering three clients: the **Supervisor website**, a **corporate Client portal**, and a **single Flutter Android APK** with Driver and Supervisor modes. Booking → assign → trip → finance → notifications are implemented and verified on a disposable database; production cutover, migration **018** (client cancel), migration **019** (OTP table) on live `smt_dev`, password-hash grants, WhatsApp OTP delivery, and release-device hardening remain the main open work for the next development phase in Codex.
+Shree Maruthi Travels is migrating from a Flask + SQLite/RAC/Zoho stack toward a **shared PostgreSQL operations register** powering three clients: the **Supervisor website**, a **corporate Client portal**, and a **single Flutter Android APK** with Driver and Supervisor modes. Earlier releases exercised booking, assignment, trip completion, finance and notifications on a disposable database. For the current checkout, the next step is a verified backup and the approved 021/022 migrations on local `smt_revision8_test`, followed by populated cross-app tests and physical Android GPS acceptance. The current state of `smt_dev` and production is unverified.

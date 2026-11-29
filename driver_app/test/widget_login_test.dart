@@ -1,10 +1,13 @@
 import 'package:driver_app/screens/login_screen.dart';
 import 'package:driver_app/screens/role_select_screen.dart';
+import 'package:driver_app/routing/app_router.dart';
 import 'package:driver_app/services/api_client.dart';
 import 'package:driver_app/services/auth_storage.dart';
 import 'package:driver_app/state/auth_controller.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 import 'package:provider/provider.dart';
 
 class _MemoryStorage extends AuthStorage {
@@ -60,6 +63,48 @@ AuthController _auth() {
 }
 
 void main() {
+  testWidgets('a saved driver session survives server failure and retries', (tester) async {
+    final storage = _MemoryStorage();
+    await storage.saveDriverToken('test-session');
+    var reachable = false;
+    final client = ApiClient(client: MockClient((request) async {
+      expect(request.headers['Authorization'], 'Bearer test-session');
+      if (!reachable) throw http.ClientException('offline');
+      return http.Response('{"driver":{"id":"test-driver","display_name":"Driver"}}', 200);
+    }));
+    final auth = AuthController(apiClient: client, storage: storage);
+    await auth.restoreSession();
+    expect(auth.status, AuthStatus.retryRestore);
+    expect(auth.role, AppRole.none);
+    expect(client.currentToken, isNull);
+    expect(await storage.readToken(), 'test-session');
+    await tester.pumpWidget(ChangeNotifierProvider.value(
+      value: auth, child: const MaterialApp(home: AppRoot()),
+    ));
+    expect(find.text('Retry sign-in'), findsOneWidget);
+    // Observe the controller transition without mounting the authenticated duty shell.
+    await tester.pumpWidget(const SizedBox.shrink());
+    reachable = true;
+    await auth.restoreSession();
+    expect(auth.status, AuthStatus.signedIn);
+    expect(auth.role, AppRole.driver);
+    expect(auth.profile?.id, 'test-driver');
+  });
+
+  test('server rejection clears a stored supervisor session', () async {
+    final storage = _MemoryStorage();
+    await storage.saveStaffToken('test-session');
+    final client = ApiClient(client: MockClient((_) async => http.Response('{}', 401)));
+    final auth = AuthController(apiClient: client, storage: storage);
+    client.onUnauthorized = auth.handleUnauthorized;
+    await auth.restoreSession();
+    expect(auth.status, AuthStatus.signedOut);
+    expect(auth.role, AppRole.none);
+    expect(auth.gate, LoginGate.supervisor);
+    expect(await storage.readToken(), isNull);
+    expect(client.currentToken, isNull);
+  });
+
   testWidgets('role select offers driver and supervisor entry points', (tester) async {
     final auth = _auth();
     await tester.pumpWidget(

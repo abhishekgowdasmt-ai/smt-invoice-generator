@@ -150,6 +150,9 @@ document.addEventListener('DOMContentLoaded', () => {
         const pDate = document.getElementById('out-date').value;
         const rDate = document.getElementById('out-return-date').value;
         const pTime = document.getElementById('out-time').value;
+        const passengers = document.getElementById('out-passengers').value;
+        const vehicle = document.getElementById('out-vehicle').value;
+        const notes = document.getElementById('out-notes').value.trim();
 
         return {
             name: document.getElementById('out-name').value,
@@ -158,7 +161,15 @@ document.addEventListener('DOMContentLoaded', () => {
             company: 'Retail client (Outstation)',
             service_type: 'Outstation',
             employee_count: 0,
-            details: `Trip Type: ${tripType}\nPickup: ${pickup}\nDrop: ${drop}\nPickup Date: ${pDate}\nReturn Date: ${rDate || 'N/A'}\nTime: ${pTime}`
+            details: `Trip Type: ${tripType}
+Pickup: ${pickup}
+Drop: ${drop}
+Pickup Date: ${pDate}
+Return Date: ${rDate || 'N/A'}
+Time: ${pTime}
+Passengers: ${passengers}
+Preferred Vehicle: ${vehicle}
+Trip Notes: ${notes || 'N/A'}`
         };
     });
 

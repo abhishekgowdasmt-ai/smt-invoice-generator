@@ -7,7 +7,7 @@ import '../services/auth_storage.dart';
 import '../services/driver_api.dart';
 import '../services/staff_api.dart';
 
-enum AuthStatus { unknown, signedOut, signedIn }
+enum AuthStatus { unknown, retryRestore, signedOut, signedIn }
 
 enum AppRole { none, driver, supervisor }
 
@@ -37,6 +37,8 @@ class AuthController extends ChangeNotifier {
   bool busy = false;
 
   Future<void> restoreSession() async {
+    status = AuthStatus.unknown;
+    notifyListeners();
     final mode = await _storage.readMode();
     if (mode == SessionMode.none) {
       status = AuthStatus.signedOut;
@@ -75,12 +77,13 @@ class AuthController extends ChangeNotifier {
       status = AuthStatus.signedIn;
       errorMessage = null;
     } on ApiException catch (error) {
-      await _storage.clear();
+      final rejected = error.statusCode == 401 || error.statusCode == 403;
+      if (rejected) await _storage.clear();
       _apiClient.setToken(null);
       profile = null;
       staffProfile = null;
       role = AppRole.none;
-      status = AuthStatus.signedOut;
+      status = rejected ? AuthStatus.signedOut : AuthStatus.retryRestore;
       gate = mode == SessionMode.supervisor ? LoginGate.supervisor : LoginGate.driver;
       errorMessage = error.statusCode == 401 ? null : error.message;
     }
@@ -301,6 +304,8 @@ class AuthController extends ChangeNotifier {
   }
 
   void handleUnauthorized() {
+    // restoreSession handles a rejected stored token before showing sign-in.
+    if (status == AuthStatus.unknown) return;
     final previousGate = role == AppRole.supervisor ? LoginGate.supervisor : LoginGate.driver;
     _storage.clear();
     _apiClient.setToken(null);

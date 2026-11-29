@@ -9,7 +9,8 @@ class SupervisorFinanceScreen extends StatefulWidget {
   const SupervisorFinanceScreen({super.key});
 
   @override
-  State<SupervisorFinanceScreen> createState() => _SupervisorFinanceScreenState();
+  State<SupervisorFinanceScreen> createState() =>
+      _SupervisorFinanceScreenState();
 }
 
 class _SupervisorFinanceScreenState extends State<SupervisorFinanceScreen>
@@ -44,9 +45,18 @@ class _SupervisorFinanceScreenState extends State<SupervisorFinanceScreen>
               padding: const EdgeInsets.all(14),
               child: Column(
                 children: [
-                  _kv('Outstanding', dash['outstanding'] ?? dash['total_outstanding']),
-                  _kv('Collected', dash['collected'] ?? dash['total_collected']),
-                  _kv('Pending payouts', dash['pending_payouts'] ?? dash['payouts_pending']),
+                  _kv(
+                    'Outstanding',
+                    dash['outstanding'] ?? dash['total_outstanding'],
+                  ),
+                  _kv(
+                    'Collected',
+                    dash['collected'] ?? dash['total_collected'],
+                  ),
+                  _kv(
+                    'Pending payouts',
+                    dash['pending_payouts'] ?? dash['payouts_pending'],
+                  ),
                   _kv('Expenses', dash['expenses'] ?? dash['total_expenses']),
                 ],
               ),
@@ -78,12 +88,17 @@ class _SupervisorFinanceScreenState extends State<SupervisorFinanceScreen>
                     final status = '${invoice['status'] ?? ''}';
                     return Card(
                       child: ListTile(
-                        title: Text(invoice['invoice_number']?.toString() ?? id),
+                        title: Text(
+                          invoice['invoice_number']?.toString() ?? id,
+                        ),
                         subtitle: Text(
                           [
-                            invoice['company_name'] ?? invoice['company_id'],
-                            invoice['total_amount'] ?? invoice['amount'],
-                          ].where((e) => e != null && '$e'.isNotEmpty).join(' · '),
+                                invoice['company_name'] ??
+                                    invoice['company_id'],
+                                invoice['total_amount'] ?? invoice['amount'],
+                              ]
+                              .where((e) => e != null && '$e'.isNotEmpty)
+                              .join(' · '),
                         ),
                         trailing: StatusChip(status, status: status),
                         onTap: () => _invoiceActions(id, status),
@@ -103,27 +118,34 @@ class _SupervisorFinanceScreenState extends State<SupervisorFinanceScreen>
                   children: ctrl.payouts.map((payout) {
                     final id = '${payout['id']}';
                     final status = '${payout['status'] ?? ''}';
+                    final reviewPending = payout['round_trip_review_pending'] == true;
                     return Card(
                       child: ListTile(
                         title: Text(payout['driver_name']?.toString() ?? id),
                         subtitle: Text(
-                          [
-                            payout['amount'],
-                            status,
-                          ].where((e) => e != null && '$e'.isNotEmpty).join(' · '),
+                          [payout['amount'], status, if (reviewPending) 'Review the round trip in Finance on the supervisor website.']
+                              .where((e) => e != null && '$e'.isNotEmpty)
+                              .join(' · '),
                         ),
-                        trailing: status == 'pending'
+                        trailing: status == 'pending' && !reviewPending
                             ? TextButton(
                                 onPressed: ctrl.busy
                                     ? null
                                     : () async {
-                                        final messenger = ScaffoldMessenger.of(context);
-                                        final ok = await ctrl.updatePayout(id, {'status': 'paid'});
+                                        final messenger = ScaffoldMessenger.of(
+                                          context,
+                                        );
+                                        final ok = await ctrl.updatePayout(id, {
+                                          'status': 'paid',
+                                        });
                                         if (!mounted) return;
                                         messenger.showSnackBar(
                                           SnackBar(
                                             content: Text(
-                                              ok ? 'Marked paid.' : (ctrl.errorMessage ?? 'Failed'),
+                                              ok
+                                                  ? 'Marked paid.'
+                                                  : (ctrl.errorMessage ??
+                                                        'Failed'),
                                             ),
                                           ),
                                         );
@@ -149,13 +171,17 @@ class _SupervisorFinanceScreenState extends State<SupervisorFinanceScreen>
                       .map(
                         (expense) => Card(
                           child: ListTile(
-                            title: Text('${expense['category'] ?? expense['id']}'),
+                            title: Text(
+                              '${expense['category'] ?? expense['id']}',
+                            ),
                             subtitle: Text(
                               [
-                                expense['amount'],
-                                expense['status'],
-                                expense['notes'],
-                              ].where((e) => e != null && '$e'.isNotEmpty).join(' · '),
+                                    expense['amount'],
+                                    expense['status'],
+                                    expense['notes'],
+                                  ]
+                                  .where((e) => e != null && '$e'.isNotEmpty)
+                                  .join(' · '),
                             ),
                           ),
                         ),
@@ -187,10 +213,16 @@ class _SupervisorFinanceScreenState extends State<SupervisorFinanceScreen>
                   ElevatedButton(
                     onPressed: () async {
                       final ok = await ctrl.issueInvoice(id);
-                      if (!mounted) return;
+                      if (!mounted || !context.mounted) return;
                       Navigator.pop(context);
                       ScaffoldMessenger.of(this.context).showSnackBar(
-                        SnackBar(content: Text(ok ? 'Invoice issued.' : (ctrl.errorMessage ?? 'Failed'))),
+                        SnackBar(
+                          content: Text(
+                            ok
+                                ? 'Invoice issued.'
+                                : (ctrl.errorMessage ?? 'Failed'),
+                          ),
+                        ),
                       );
                       await ctrl.refreshFinance();
                     },
@@ -199,10 +231,16 @@ class _SupervisorFinanceScreenState extends State<SupervisorFinanceScreen>
                 OutlinedButton(
                   onPressed: () async {
                     final ok = await ctrl.voidInvoice(id);
-                    if (!mounted) return;
+                    if (!mounted || !context.mounted) return;
                     Navigator.pop(context);
                     ScaffoldMessenger.of(this.context).showSnackBar(
-                      SnackBar(content: Text(ok ? 'Invoice voided.' : (ctrl.errorMessage ?? 'Failed'))),
+                      SnackBar(
+                        content: Text(
+                          ok
+                              ? 'Invoice voided.'
+                              : (ctrl.errorMessage ?? 'Failed'),
+                        ),
+                      ),
                     );
                     await ctrl.refreshFinance();
                   },
@@ -222,7 +260,10 @@ class _SupervisorFinanceScreenState extends State<SupervisorFinanceScreen>
       child: Row(
         children: [
           Expanded(child: Text(label)),
-          Text('${value ?? '—'}', style: const TextStyle(fontWeight: FontWeight.w700)),
+          Text(
+            '${value ?? '—'}',
+            style: const TextStyle(fontWeight: FontWeight.w700),
+          ),
         ],
       ),
     );

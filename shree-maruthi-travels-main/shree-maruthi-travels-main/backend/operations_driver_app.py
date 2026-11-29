@@ -902,9 +902,9 @@ def complete_trip(user_id, assignment_id, payload=None):
                     driver_hours = round(seconds / 3600.0, 2)
             import operations_gps
 
-            gps_summary = operations_gps.summarize_session_gps(cur, session[0])
+            gps_summary = operations_gps.summarize_session_gps(cur, session[0], started_at, ended_at)
             gps_km = gps_summary.get("gps_km") or 0
-            # Prefer odometer km; keep GPS trail km for settlement review.
+            # Store the driver's odometer readings separately from GPS-rated distance.
             cur.execute(
                 """
                 UPDATE duty_readings
@@ -919,10 +919,10 @@ def complete_trip(user_id, assignment_id, payload=None):
             cur.execute(
                 """
                 UPDATE trip_sessions
-                SET status = 'closed', ended_at = now()
+                SET status = 'closed', ended_at = %s
                 WHERE id = %s::uuid AND status = 'active'
                 """,
-                (session[0],),
+                (ended_at, session[0]),
             )
             if cur.rowcount != 1:
                 cur.execute("ROLLBACK TO SAVEPOINT driver_duty")
@@ -948,6 +948,8 @@ def complete_trip(user_id, assignment_id, payload=None):
                 "gps_km": gps_km,
                 "driver_hours": driver_hours,
                 "gps_point_count": gps_summary.get("point_count") or 0,
+                "gps_quality_status": gps_summary.get("quality_status"),
+                "gps_quality_issues": gps_summary.get("quality_issues") or [],
                 "pay_within_hours": 48,
             },
         }

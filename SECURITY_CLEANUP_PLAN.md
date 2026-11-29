@@ -1,6 +1,12 @@
 # Security cleanup plan
 
-Date: 18 November 2026. This document is a plan only. No application file, hosting setting, or git commit was changed to produce it.
+Original plan date: 18 November 2026.
+
+## Current checkout status (2026-11-26)
+
+The following source protections are present in the inspected checkout: `STAFF_TOKEN` and `RAC_JWT_SECRET` are required as separate signing secrets; RAC password login is disabled; OCR ingestion requires an explicit matching key (no loopback bypass); Google staff login and allowlists remain; and the unused RAC Node initialization script no longer seeds its built-in admin account. Public inquiry email HTML is escaped and its subject rejects header control characters.
+
+These are repository-code observations, not evidence about any hosted environment. The security regression suite stalled during local Flask/database initialization and did not produce a result. Host secret presence, production behavior, deployment, and real email/WhatsApp/Zoho delivery remain unverified and were not accessed or changed. The detailed steps below record the original review and must not be treated as a request to run production actions.
 
 It covers the security items in `PROJECT_AUDIT.md` that can be fixed without removing Google login, OCR, or WhatsApp. Database migration, GPS, invoice PDFs, and splitting the OD ledger are out of this stage.
 
@@ -249,7 +255,7 @@ New tests, using Flask’s test client and a temporary `STAFF_TOKEN` / `RAC_JWT_
 | Importing `rac_api` with `RAC_JWT_SECRET` unset | Startup error that names `RAC_JWT_SECRET` |
 | `POST /api/v1/auth/login` with any body | HTTP 410, and the body does not contain a token |
 | `GET /api/v1/auth/staff` with no cookie | HTTP 401 |
-| `GET /api/v1/auth/staff` with a cookie from `issue_token` for an allowlisted email | HTTP 200 and a bearer token that `_auth_user()` accepts |
+| `GET /api/v1/auth/staff` with an allowlisted staff session | HTTP 200. Dispatch API requests require the staff cookie. A fresh client using only the returned legacy token receives HTTP 401. |
 | Cookie signed with a different `STAFF_TOKEN` | `current_staff()` is `None` |
 | With `STAFF_TOKEN` and `RAC_JWT_SECRET` set and no ingest key, `GET /` and `GET /api/admin/me` | The app starts. Home is not a boot failure. `/api/admin/me` without a cookie is HTTP 401. |
 | Ingest lookup or publish with no ingest key configured, including loopback | HTTP 503, no booking created |

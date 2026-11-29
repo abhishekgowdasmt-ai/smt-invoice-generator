@@ -39,11 +39,7 @@ class DriverApi {
     return _client.post(
       '/api/driver/otp/reset-password',
       auth: false,
-      body: {
-        'phone': phone,
-        'code': code,
-        'new_password': newPassword,
-      },
+      body: {'phone': phone, 'code': code, 'new_password': newPassword},
     );
   }
 
@@ -64,16 +60,14 @@ class DriverApi {
     return DriverProfile.fromJson(driver);
   }
 
-  Future<Map<String, dynamic>> dashboard() => _client.get('/api/driver/dashboard');
+  Future<Map<String, dynamic>> dashboard() =>
+      _client.get('/api/driver/dashboard');
 
   Future<List<Duty>> duties({String filter = 'all'}) async {
     final json = await _client.get('/api/driver/duties?filter=$filter');
     final list = json['duties'];
     if (list is! List) return [];
-    return list
-        .whereType<Map<String, dynamic>>()
-        .map(Duty.fromJson)
-        .toList();
+    return list.whereType<Map<String, dynamic>>().map(Duty.fromJson).toList();
   }
 
   Future<Duty> duty(String assignmentId) async {
@@ -118,7 +112,10 @@ class DriverApi {
     return Duty.fromJson(duty);
   }
 
-  Future<Map<String, dynamic>> completeTrip(String assignmentId, double endKm) async {
+  Future<Map<String, dynamic>> completeTrip(
+    String assignmentId,
+    double endKm,
+  ) async {
     final json = await _client.post(
       '/api/driver/duties/$assignmentId/complete',
       body: {'end_km': endKm},
@@ -136,14 +133,16 @@ class DriverApi {
     required double longitude,
     double? accuracyM,
     DateTime? recordedAt,
+    String? clientEventId,
   }) async {
     final json = await _client.post(
       '/api/driver/duties/$assignmentId/gps',
       body: {
         'latitude': latitude,
         'longitude': longitude,
-        if (accuracyM != null) 'accuracy_m': accuracyM,
-        if (recordedAt != null) 'recorded_at': recordedAt.toIso8601String(),
+        'accuracy_m': ?accuracyM,
+        'recorded_at': ?recordedAt?.toIso8601String(),
+        'client_event_id': ?clientEventId,
       },
     );
     if (json['ok'] == false || json['success'] == false) {

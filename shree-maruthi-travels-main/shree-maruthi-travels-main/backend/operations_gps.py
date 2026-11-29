@@ -7,9 +7,19 @@ Staff may read trails for bookings in their branches.
 from __future__ import annotations
 
 import math
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 import dev_postgres as pg
+
+
+# These limits intentionally err on the side of requiring a documented manual
+# payout. They are operational defaults and should be reviewed against real
+# device traces before an owner deploys the payout workflow.
+GPS_MAX_ACCURACY_M = 100.0
+GPS_MAX_GAP_SECONDS = 15 * 60
+GPS_MAX_SPEED_KMH = 160.0
+GPS_START_TIME_TOLERANCE = timedelta(minutes=2)
+GPS_FUTURE_TIME_TOLERANCE = timedelta(minutes=5)
 
 
 def _iso(value):
@@ -24,9 +34,10 @@ def _num(value):
     if value is None:
         return None
     try:
-        return float(value)
+        number = float(value)
     except (TypeError, ValueError):
         return None
+    return number if math.isfinite(number) else None
 
 
 def _parse_coord(value, label, lo, hi):
@@ -63,6 +74,103 @@ def trail_distance_km(points):
     return round(total, 2)
 
 
+def _as_datetime(value):
+    if isinstance(value, datetime):
+        parsed = value
+    elif isinstance(value, str):
+        try:
+            parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
+        except ValueError:
+            return None
+    else:
+        return None
+    if parsed.tzinfo is None:
+        return parsed.replace(tzinfo=timezone.utc)
+    return parsed.astimezone(timezone.utc)
+
+
+def gps_timestamp_issue(recorded_at, started_at, now=None):
+    recorded_utc = _as_datetime(recorded_at)
+    started_utc = _as_datetime(started_at)
+    now_utc = _as_datetime(now or datetime.now(timezone.utc))
+    if recorded_utc is None or started_utc is None:
+        return "GPS timestamp is missing or invalid."
+    if recorded_utc < started_utc - GPS_START_TIME_TOLERANCE:
+        return "GPS timestamp is before the active trip began."
+    if recorded_utc > now_utc + GPS_FUTURE_TIME_TOLERANCE:
+        return "GPS timestamp is too far in the future."
+    return None
+
+
+def assess_gps_trail(points, *, started_at=None, ended_at=None):
+    """Return payable GPS distance and quality findings for ordered samples.
+
+    A kilometre-rate quote is allowed only when every sample has a usable
+    accuracy value, timestamps increase without long gaps, and no segment
+    implies implausible road speed. Odometer distance is never substituted.
+    """
+    points = list(points or [])
+    coords = [(_num(p.get("latitude")), _num(p.get("longitude"))) for p in points]
+    gps_km = trail_distance_km(coords)
+    issues = []
+    if len(points) == 0:
+        issues.append("GPS trail is missing.")
+    elif len(points) < 2:
+        issues.append("At least 2 GPS points are required for a kilometre quote.")
+
+    if points:
+        first = _as_datetime(points[0].get("recorded_at"))
+        last = _as_datetime(points[-1].get("recorded_at"))
+        start, end = _as_datetime(started_at), _as_datetime(ended_at)
+        gap = timedelta(seconds=GPS_MAX_GAP_SECONDS)
+        if start and first and (first < start - GPS_START_TIME_TOLERANCE or first > start + gap):
+            issues.append("GPS coverage does not match the trip start.")
+        if end and last and (last < end - gap or last > end + GPS_FUTURE_TIME_TOLERANCE):
+            issues.append("GPS coverage does not match trip completion.")
+
+    for index, point in enumerate(points):
+        accuracy = _num(point.get("accuracy_m"))
+        if accuracy is None:
+            issues.append("GPS accuracy is missing for point %d." % (index + 1))
+        elif accuracy < 0:
+            issues.append("GPS accuracy is invalid for point %d." % (index + 1))
+        elif accuracy > GPS_MAX_ACCURACY_M:
+            issues.append(
+                "GPS accuracy exceeds %.0f m at point %d."
+                % (GPS_MAX_ACCURACY_M, index + 1)
+            )
+
+    for index in range(1, len(points)):
+        previous = points[index - 1]
+        current = points[index]
+        previous_at = _as_datetime(previous.get("recorded_at"))
+        current_at = _as_datetime(current.get("recorded_at"))
+        if previous_at is None or current_at is None:
+            issues.append("GPS timestamp is missing or invalid near point %d." % (index + 1))
+            continue
+        elapsed = (current_at - previous_at).total_seconds()
+        if elapsed <= 0:
+            issues.append("GPS timestamps do not increase near point %d." % (index + 1))
+            continue
+        if elapsed > GPS_MAX_GAP_SECONDS:
+            issues.append("GPS gap exceeds 15 minutes near point %d." % (index + 1))
+        lat1, lon1 = coords[index - 1]
+        lat2, lon2 = coords[index]
+        if None not in (lat1, lon1, lat2, lon2):
+            speed_kmh = haversine_km(lat1, lon1, lat2, lon2) / (elapsed / 3600.0)
+            if speed_kmh > GPS_MAX_SPEED_KMH:
+                issues.append("GPS segment exceeds %.0f km/h near point %d." % (GPS_MAX_SPEED_KMH, index + 1))
+
+    # Keep the API response concise if several points repeat the same problem.
+    issues = list(dict.fromkeys(issues))
+    return {
+        "gps_km": gps_km,
+        "point_count": len(points),
+        "quality_status": "good" if not issues else ("missing" if not points else "low_quality"),
+        "quality_issues": issues,
+    }
+
+
 def _driver_work(user_id, work):
     done = pg.authorized_transaction(user_id, work)
     if not done or done.get("role") != "driver":
@@ -90,7 +198,7 @@ def append_driver_location(user_id, assignment_id, payload=None):
     if accuracy is not None and accuracy < 0:
         return {"ok": False, "error": "invalid", "message": "Accuracy cannot be negative."}
     recorded_at = payload.get("recorded_at")
-    if recorded_at:
+    if recorded_at not in (None, ""):
         try:
             if isinstance(recorded_at, str):
                 recorded = datetime.fromisoformat(recorded_at.replace("Z", "+00:00"))
@@ -100,6 +208,18 @@ def append_driver_location(user_id, assignment_id, payload=None):
             return {"ok": False, "error": "invalid", "message": "recorded_at is not valid."}
     else:
         recorded = datetime.now(timezone.utc)
+    if not isinstance(recorded, datetime):
+        return {"ok": False, "error": "invalid", "message": "recorded_at is not valid."}
+    if recorded.tzinfo is None:
+        recorded = recorded.replace(tzinfo=timezone.utc)
+    else:
+        recorded = recorded.astimezone(timezone.utc)
+    client_event_id_value = payload.get("client_event_id")
+    client_event_id = None
+    if client_event_id_value not in (None, ""):
+        client_event_id = pg._parse_uuid(client_event_id_value)
+        if client_event_id is None:
+            return {"ok": False, "error": "invalid", "message": "client_event_id is not valid."}
 
     def work(cur):
         import psycopg
@@ -108,7 +228,7 @@ def append_driver_location(user_id, assignment_id, payload=None):
         try:
             cur.execute(
                 """
-                SELECT s.id::text
+                SELECT s.id::text, s.started_at
                 FROM trip_sessions s
                 JOIN booking_assignments a ON a.id = s.assignment_id
                 WHERE a.id = %s::uuid
@@ -127,17 +247,69 @@ def append_driver_location(user_id, assignment_id, payload=None):
                     "error": "conflict",
                     "message": "Start the trip before sending GPS.",
                 }
-            cur.execute(
-                """
-                INSERT INTO gps_positions (
-                    trip_session_id, recorded_at, latitude, longitude, accuracy_m
+            timestamp_error = gps_timestamp_issue(recorded, session[1])
+            if timestamp_error:
+                cur.execute("RELEASE SAVEPOINT gps_write")
+                return {"ok": False, "error": "invalid", "message": timestamp_error}
+            duplicate = False
+            if client_event_id:
+                cur.execute(
+                    """
+                    SELECT EXISTS (
+                        SELECT 1
+                        FROM pg_attribute a
+                        JOIN pg_class c ON c.oid = a.attrelid
+                        JOIN pg_namespace n ON n.oid = c.relnamespace
+                        WHERE n.nspname = 'public' AND c.relname = 'gps_positions'
+                          AND a.attname = 'client_event_id'
+                          AND a.attnum > 0 AND NOT a.attisdropped
+                    )
+                    """
                 )
-                VALUES (%s::uuid, %s, %s, %s, %s)
-                RETURNING id, recorded_at
-                """,
-                (session[0], recorded, lat, lng, accuracy),
-            )
-            row = cur.fetchone()
+                if not cur.fetchone()[0]:
+                    cur.execute("RELEASE SAVEPOINT gps_write")
+                    return {
+                        "ok": False,
+                        "error": "gps_idempotency_unavailable",
+                        "message": "GPS sync is waiting for the server's event-ID migration.",
+                    }
+                cur.execute(
+                    """
+                    INSERT INTO gps_positions (
+                        trip_session_id, recorded_at, latitude, longitude, accuracy_m,
+                        client_event_id
+                    )
+                    VALUES (%s::uuid, %s, %s, %s, %s, %s::uuid)
+                    ON CONFLICT (trip_session_id, client_event_id)
+                        WHERE client_event_id IS NOT NULL DO NOTHING
+                    RETURNING id, recorded_at, latitude, longitude, accuracy_m
+                    """,
+                    (session[0], recorded, lat, lng, accuracy, client_event_id),
+                )
+                row = cur.fetchone()
+                if row is None:
+                    duplicate = True
+                    cur.execute(
+                        """
+                        SELECT id, recorded_at, latitude, longitude, accuracy_m
+                        FROM gps_positions
+                        WHERE trip_session_id = %s::uuid AND client_event_id = %s::uuid
+                        """,
+                        (session[0], client_event_id),
+                    )
+                    row = cur.fetchone()
+            else:
+                cur.execute(
+                    """
+                    INSERT INTO gps_positions (
+                        trip_session_id, recorded_at, latitude, longitude, accuracy_m
+                    )
+                    VALUES (%s::uuid, %s, %s, %s, %s)
+                    RETURNING id, recorded_at, latitude, longitude, accuracy_m
+                    """,
+                    (session[0], recorded, lat, lng, accuracy),
+                )
+                row = cur.fetchone()
         except psycopg.Error as exc:
             cur.execute("ROLLBACK TO SAVEPOINT gps_write")
             cur.execute("RELEASE SAVEPOINT gps_write")
@@ -160,10 +332,11 @@ def append_driver_location(user_id, assignment_id, payload=None):
                 "id": row[0],
                 "trip_session_id": session[0],
                 "recorded_at": _iso(row[1]),
-                "latitude": lat,
-                "longitude": lng,
-                "accuracy_m": accuracy,
+                "latitude": _num(row[2]),
+                "longitude": _num(row[3]),
+                "accuracy_m": _num(row[4]),
             },
+            "duplicate": duplicate,
         }
 
     return _driver_work(user_id, work)
@@ -214,8 +387,7 @@ def list_assignment_trail(user_id, assignment_id):
             }
             for r in rows
         ]
-        coords = [(p["latitude"], p["longitude"]) for p in points]
-        gps_km = trail_distance_km(coords)
+        gps_quality = assess_gps_trail(points, started_at=session[2], ended_at=session[3])
         hours = None
         if session[2] and session[3]:
             seconds = (session[3] - session[2]).total_seconds()
@@ -243,7 +415,9 @@ def list_assignment_trail(user_id, assignment_id):
             },
             "points": points,
             "point_count": len(points),
-            "gps_km": gps_km,
+            "gps_km": gps_quality["gps_km"],
+            "gps_quality_status": gps_quality["quality_status"],
+            "gps_quality_issues": gps_quality["quality_issues"],
             "driver_hours": hours,
             "live": session[1] == "active",
         }
@@ -306,11 +480,11 @@ def list_live_positions(user_id):
     return _actor_work(user_id, work)
 
 
-def summarize_session_gps(cur, trip_session_id):
+def summarize_session_gps(cur, trip_session_id, started_at, ended_at):
     """Internal helper used when closing a trip."""
     cur.execute(
         """
-        SELECT latitude, longitude, recorded_at
+        SELECT latitude, longitude, recorded_at, accuracy_m
         FROM gps_positions
         WHERE trip_session_id = %s::uuid
         ORDER BY recorded_at ASC
@@ -318,10 +492,38 @@ def summarize_session_gps(cur, trip_session_id):
         (trip_session_id,),
     )
     rows = cur.fetchall()
-    coords = [(_num(r[0]), _num(r[1])) for r in rows]
+    summary = assess_gps_trail([
+        {
+            "latitude": _num(r[0]),
+            "longitude": _num(r[1]),
+            "recorded_at": r[2],
+            "accuracy_m": _num(r[3]),
+        }
+        for r in rows
+    ], started_at=started_at, ended_at=ended_at)
     return {
-        "point_count": len(rows),
-        "gps_km": trail_distance_km(coords),
+        **summary,
         "first_at": _iso(rows[0][2]) if rows else None,
         "last_at": _iso(rows[-1][2]) if rows else None,
     }
+
+
+def summarize_booking_gps(cur, booking_id):
+    """Return the most recent closed duty trail for a booking, if present."""
+    cur.execute(
+        """
+        SELECT s.id::text, s.started_at, s.ended_at
+        FROM trip_sessions s
+        JOIN booking_assignments a ON a.id = s.assignment_id
+        WHERE a.booking_id = %s::uuid
+          AND a.status = 'completed' AND s.session_origin = 'duty'
+          AND s.status = 'closed'
+        ORDER BY s.ended_at DESC NULLS LAST, s.started_at DESC
+        LIMIT 1
+        """,
+        (booking_id,),
+    )
+    session = cur.fetchone()
+    if session is None:
+        return assess_gps_trail([])
+    return summarize_session_gps(cur, *session)

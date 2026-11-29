@@ -1,6 +1,8 @@
 """Client web portal APIs. Company isolation via smt_client RLS and server identity."""
 from __future__ import annotations
 
+import hashlib
+import json
 import uuid
 from datetime import date
 
@@ -20,6 +22,15 @@ def _owner_work(user_id, work):
     if not done or done.get("role") != "owner":
         return None
     return done.get("result")
+
+
+def _client_request_lock_key(company_id, fields):
+    """Stable signed bigint for a company-scoped request advisory lock."""
+    canonical = json.dumps(
+        [str(company_id), *fields], ensure_ascii=False, separators=(",", ":")
+    ).encode("utf-8")
+    value = int.from_bytes(hashlib.sha256(canonical).digest()[:8], "big")
+    return value - (1 << 64) if value >= (1 << 63) else value
 
 
 def _iso(value):
@@ -419,8 +430,17 @@ def create_booking_request(user_id, payload):
                 "error": "invalid",
                 "message": "That branch is not available for your company.",
             }
-        # Soft retry protection: identical unassigned client_request within 2 minutes
-        # returns the existing row instead of inserting a duplicate. No new schema.
+        # Serialize matching retries before checking the existing request. This
+        # closes the race where concurrent requests both pass the prior SELECT.
+        request_lock_key = _client_request_lock_key(
+            company_id,
+            [
+                branch[0], trip_date, pickup_time, planned_start, employee_name,
+                route_text, duty_type, cab_type, source_mobile, remarks,
+            ],
+        )
+        cur.execute("SELECT pg_advisory_xact_lock(%s::bigint)", (request_lock_key,))
+        # Preserve the existing two-minute retry window and avoid a schema change.
         cur.execute(
             """
             SELECT b.id::text
@@ -433,6 +453,11 @@ def create_booking_request(user_id, payload):
               AND COALESCE(b.planned_start, '') = COALESCE(%s, '')
               AND COALESCE(b.employee_name, '') = COALESCE(%s, '')
               AND COALESCE(b.pickup_time::text, '') = COALESCE(%s::text, '')
+              AND COALESCE(b.route_text, '') = COALESCE(%s, '')
+              AND COALESCE(b.duty_type, '') = COALESCE(%s, '')
+              AND COALESCE(b.cab_type, '') = COALESCE(%s, '')
+              AND COALESCE(b.source_mobile, '') = COALESCE(%s, '')
+              AND COALESCE(b.remarks, '') = COALESCE(%s, '')
               AND b.created_at >= now() - interval '2 minutes'
             ORDER BY b.created_at DESC
             LIMIT 1
@@ -444,6 +469,11 @@ def create_booking_request(user_id, payload):
                 planned_start,
                 employee_name,
                 pickup_time,
+                route_text,
+                duty_type,
+                cab_type,
+                source_mobile,
+                remarks,
             ),
         )
         existing = cur.fetchone()

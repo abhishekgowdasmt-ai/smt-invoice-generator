@@ -14,6 +14,7 @@ import requests
 
 import rac_store
 import staff_auth
+from shared_api_contracts import is_round_trip
 
 rac_bp = Blueprint('rac', __name__)
 TOKEN = URLSafeTimedSerializer(staff_auth.require_secret('RAC_JWT_SECRET'), salt='rac-dispatch')
@@ -448,7 +449,7 @@ def _present_booking(row):
     duty = str(item.get('duty_type') or '').strip()
     if duty:
         grouped = _duty_group(duty)
-        item['duty_type'] = duty if grouped == 'Unknown' else grouped
+        item['duty_type'] = duty if is_round_trip(duty) or grouped == 'Unknown' else grouped
     name = item.get('employee_name') or item.get('source_name') or ''
     item['employee_name'] = _person_label(name, '')
     start = str(item.get('planned_start') or '').strip()

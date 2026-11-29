@@ -141,6 +141,13 @@ def request_otp(phone, purpose):
     box = {"driver": None, "cooldown": False, "ready": True}
 
     def work(cur):
+        # Serialize cooldown checks and inserts for the same phone and purpose.
+        # Without this transaction lock, simultaneous requests can both pass
+        # the cooldown SELECT and send separate codes inside the same minute.
+        cur.execute(
+            "SELECT pg_advisory_xact_lock(hashtext(%s), hashtext(%s))",
+            (phone, purpose),
+        )
         if not _schema_ready(cur):
             box["ready"] = False
             found = _find_driver_login(cur, phone)

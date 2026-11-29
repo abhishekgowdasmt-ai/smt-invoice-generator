@@ -1,7 +1,7 @@
 # Production Readiness and Deployment Guide (Master Prompt 10)
 
 **Status:** Preparation documentation only.  
-**Not authorized:** production deploy, production DB migration, production config changes, GitHub push.
+The owner approved the GitHub `main` checkpoint. Production deployment, database migrations and configuration changes require separate approval.
 
 This document separates **verified development configuration**, **proposed production configuration**, and **items requiring owner approval**.
 
@@ -65,7 +65,7 @@ Do not place secrets in git. Do not rotate credentials during this milestone.
 
 Apply forward-only numbered migrations in order. Baseline for this project’s PostgreSQL features includes through **017** (app notifications grants).  
 
-**Prepared, not applied:** `dev-db/018_client_cancel_consistency_definer.sql` — required to fix client cancel COMMIT privilege failure. **Owner approval required before any apply.**
+The disposable preflight observed the 018 client-cancel function, the 019 OTP table and 020 ETS objects. No migration ledger was available. See `DATABASE_MIGRATION_STATUS.md` for the verified scope and current 021/022 gates.
 
 Never apply disposable-test experiments to production without review.
 
@@ -126,14 +126,14 @@ Never apply disposable-test experiments to production without review.
 
 ## 11. Known limitations
 
-1. Client booking soft-retry is not concurrency-safe (parallel POSTs can insert two rows).
+1. The current checkout serializes identical client booking retries. Concurrent disposable-database acceptance is pending.
 2. Soft-retry returns HTTP 201 with `already: true`.
 3. Driver→client notifications use owner-mediated posting.
 4. No push notifications; clients/drivers/staff poll.
 5. No WebSockets.
 6. No scheduled background report/notification jobs.
 7. Physical Android device testing not completed in Prompt 10.
-8. **Client cancel of unassigned requests fails until migration 018 is approved and applied** (High).
+8. The disposable database contains the 018 consistency function. A current client-cancel regression run awaits a populated identity fixture.
 9. Existing production SQLite/JSON/Zoho stack is not automatically replaced by PostgreSQL.
 
 ---
@@ -142,7 +142,7 @@ Never apply disposable-test experiments to production without review.
 
 | Checkpoint | Owner action |
 |------------|--------------|
-| Apply 018 on `smt_revision8_test` | Review SQL + APPLY note; approve |
+| Validate the 018 effect on `smt_revision8_test` | Retest cancellation with a disposable identity fixture |
 | Apply 018 on `smt_dev` | Separate approval |
 | Production PostgreSQL migrate / cutover | Separate plan + approval |
 | Deploy new image | Approve SHA |
@@ -159,3 +159,7 @@ Never apply disposable-test experiments to production without review.
 | Local Flask on 127.0.0.1 with process overlay to test DB | Production DSN + Google OAuth | Migration 018 apply |
 | Debug APK built | Release signing / Play distribution | Store credentials / keys |
 | Docs in this repo | Runbook execution | Deploy / push / rotate |
+
+## November 2026 development gates
+
+GPS event retry writes require 021. Monthly accounting entries require 022. Both migrations are approved for `smt_revision8_test` after a restore-verified backup. The local PostgreSQL operator rejected the supplied credential before backup. Chrome verified outstation request and manual quote against isolated Flask. The debug APK launched both sign-in screens on the emulator. Twenty-three populated tests passed, including the client request, supervisor assignment and driver trip lifecycle. Migration-dependent write reconciliation, paid-payout verification, physical Android acceptance and release signing are outstanding.

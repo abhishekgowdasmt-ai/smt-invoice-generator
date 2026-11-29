@@ -1,0 +1,41 @@
+Migration 021: durable driver GPS upload IDs
+
+The owner approved this migration and 022 on local smt_revision8_test after a
+restore-verified backup. The first operator connection stopped before backup
+because libpq could not authenticate postgres. No migration ran.
+
+Affected objects:
+- Adds nullable public.gps_positions.client_event_id (uuid).
+- Adds a partial unique index on (trip_session_id, client_event_id) for rows
+  with an event ID. Existing GPS rows remain unchanged and NULL remains valid
+  for older driver app versions.
+- No RLS policy, role, grant, or existing GPS row is changed. Existing driver
+  insert privileges and active-session RLS checks continue to apply.
+
+Purpose:
+- Lets the foreground driver app retain GPS points while offline and safely
+  retry each point without creating duplicates.
+- Until this migration is applied, the new app intentionally
+  keeps event-ID points queued and prevents trip completion rather than
+  uploading them without idempotency.
+
+Preflight and backup:
+1. Confirm the target is the disposable database smt_revision8_test and the
+   database owner has approved this script. Never point this run at smt_dev or
+   production during preflight.
+2. Take and verify a database backup before applying.
+3. Check for an existing client_event_id column and index. If the column has
+   already been added manually, inspect non-NULL duplicates by session before
+   creating the unique index.
+4. Run dev-db/apply_021_022_disposable.py with the private libpq operator
+   login. It checks this target, restores a backup in a temporary cluster,
+   compares table counts and applies 021 followed by 022.
+5. Verify the column and partial unique index, then run the GPS retry tests.
+
+Rollback:
+- Rollback SQL is DROP INDEX IF EXISTS public.gps_by_session_client_event_uq;
+  followed by ALTER TABLE public.gps_positions DROP COLUMN IF EXISTS
+  client_event_id. This removes only client event IDs, not GPS positions.
+- Do not roll back while a driver app version that sends event IDs is in use;
+  such clients will retain their outbox and block completion until the schema
+  is restored. Coordinate app rollback first.

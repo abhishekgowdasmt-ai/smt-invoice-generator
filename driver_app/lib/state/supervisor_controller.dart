@@ -26,6 +26,27 @@ class SupervisorController extends ChangeNotifier {
   int unreadNotifications = 0;
   Map<String, dynamic>? lastReport;
 
+  void resetSession() {
+    busy = false;
+    errorMessage = null;
+    opsDashboard = {};
+    financeDashboard = {};
+    bookings = [];
+    drivers = [];
+    vehicles = [];
+    assignableDrivers = [];
+    assignableVehicles = [];
+    companies = [];
+    branches = [];
+    invoices = [];
+    payouts = [];
+    expenses = [];
+    notifications = [];
+    unreadNotifications = 0;
+    lastReport = null;
+    notifyListeners();
+  }
+
   Future<T?> _run<T>(Future<T> Function() work) async {
     busy = true;
     errorMessage = null;

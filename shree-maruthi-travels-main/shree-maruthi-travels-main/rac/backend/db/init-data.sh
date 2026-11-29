@@ -5,10 +5,6 @@ set -e
 # It creates all tables and inserts initial data
 
 psql -v ON_ERROR_STOP=1 --username "$POSTGRES_USER" --dbname "$POSTGRES_DB" <<-EOSQL
-    -- Insert test admin user
-    INSERT INTO users (email, password_hash, first_name, last_name, role, active)
-    VALUES ('admin@dispatch.local', '\$2b\$10\$n1DvHxwrXoa29J7kcNMaT.VyQCRDSYMWhf7hLWmHH0zDpKuCJUHdy', 'Admin', 'User', 'admin', true)
-    ON CONFLICT (email) DO NOTHING;
 
     -- Insert sample drivers
     INSERT INTO drivers (driver_name, whatsapp_number, vehicle_number, vehicle_type, home_area, active_status)

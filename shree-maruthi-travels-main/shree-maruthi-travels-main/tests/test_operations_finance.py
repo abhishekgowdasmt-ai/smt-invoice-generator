@@ -302,6 +302,7 @@ class OperationFinanceTests(unittest.TestCase):
             "booking_id": booking["id"],
             "driver_id": self.driver_id,
             "amount": "800.00",
+            "notes": "Manual amount reviewed because no usable GPS trail was available",
             "status": "pending",
             "reference": "PO-" + self.marker,
         })
@@ -311,6 +312,7 @@ class OperationFinanceTests(unittest.TestCase):
             "booking_id": booking["id"],
             "driver_id": self.driver_id,
             "amount": "100.00",
+            "notes": "Second payout attempt",
             "status": "pending",
         })
         self.assertEqual(dup.status_code, 409, dup.get_json())

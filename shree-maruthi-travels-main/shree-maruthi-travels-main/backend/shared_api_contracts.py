@@ -6,6 +6,14 @@ should keep returning {ok, error, message} internally.
 """
 from __future__ import annotations
 
+import re
+
+
+def is_round_trip(duty_type):
+    """Recognize explicit round-trip duty labels on imported and staff-entered bookings."""
+    label = re.sub(r"[^a-z0-9]+", " ", str(duty_type or "").lower().replace("&", " and ")).strip()
+    return bool(re.search(r"\b(round ?trip|return trip|two ?way|to and fro)\b", label))
+
 # Internal service error codes → HTTP status (all three apps).
 ERROR_HTTP_STATUS = {
     "not_found": 404,

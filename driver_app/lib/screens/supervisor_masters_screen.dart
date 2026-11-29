@@ -10,7 +10,8 @@ class SupervisorMastersScreen extends StatefulWidget {
   const SupervisorMastersScreen({super.key});
 
   @override
-  State<SupervisorMastersScreen> createState() => _SupervisorMastersScreenState();
+  State<SupervisorMastersScreen> createState() =>
+      _SupervisorMastersScreenState();
 }
 
 class _SupervisorMastersScreenState extends State<SupervisorMastersScreen>
@@ -35,7 +36,8 @@ class _SupervisorMastersScreenState extends State<SupervisorMastersScreen>
   @override
   Widget build(BuildContext context) {
     final ctrl = context.watch<SupervisorController>();
-    final canOwner = context.watch<AuthController>().staffProfile?.canOd == true;
+    final canOwner =
+        context.watch<AuthController>().staffProfile?.canOd == true;
     return Column(
       children: [
         TabBar(
@@ -64,10 +66,14 @@ class _SupervisorMastersScreenState extends State<SupervisorMastersScreen>
                         title: Text('${driver['display_name'] ?? 'Driver'}'),
                         subtitle: Text(
                           [
-                            driver['phone'],
-                            driver['verification_status'],
-                            driver['active'] == true ? 'active' : 'inactive',
-                          ].where((e) => e != null && '$e'.isNotEmpty).join(' · '),
+                                driver['phone'],
+                                driver['verification_status'],
+                                driver['active'] == true
+                                    ? 'active'
+                                    : 'inactive',
+                              ]
+                              .where((e) => e != null && '$e'.isNotEmpty)
+                              .join(' · '),
                         ),
                         trailing: StatusChip(
                           '${driver['verification_status'] ?? ''}',
@@ -91,12 +97,13 @@ class _SupervisorMastersScreenState extends State<SupervisorMastersScreen>
                       .map(
                         (vehicle) => Card(
                           child: ListTile(
-                            title: Text('${vehicle['registration_number'] ?? vehicle['id']}'),
+                            title: Text(
+                              '${vehicle['registration_number'] ?? vehicle['id']}',
+                            ),
                             subtitle: Text(
-                              [
-                                vehicle['model'],
-                                vehicle['status'],
-                              ].where((e) => e != null && '$e'.isNotEmpty).join(' · '),
+                              [vehicle['model'], vehicle['status']]
+                                  .where((e) => e != null && '$e'.isNotEmpty)
+                                  .join(' · '),
                             ),
                           ),
                         ),
@@ -132,7 +139,10 @@ class _SupervisorMastersScreenState extends State<SupervisorMastersScreen>
     );
   }
 
-  Future<void> _openDriver(Map<String, dynamic> driver, {required bool canOwner}) async {
+  Future<void> _openDriver(
+    Map<String, dynamic> driver, {
+    required bool canOwner,
+  }) async {
     final ctrl = context.read<SupervisorController>();
     final id = '${driver['id']}';
     await showModalBottomSheet<void>(
@@ -146,17 +156,33 @@ class _SupervisorMastersScreenState extends State<SupervisorMastersScreen>
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Text('${driver['display_name']}', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
+                Text(
+                  '${driver['display_name']}',
+                  style: const TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
                 Text('${driver['phone'] ?? ''}'),
                 const SizedBox(height: 12),
                 if (canOwner) ...[
                   ElevatedButton(
                     onPressed: () async {
-                      final ok = await ctrl.reviewDriver(id, 'verified', reason: 'Verified from SMT Mobile');
-                      if (!mounted) return;
+                      final ok = await ctrl.reviewDriver(
+                        id,
+                        'verified',
+                        reason: 'Verified from SMT Mobile',
+                      );
+                      if (!mounted || !context.mounted) return;
                       Navigator.pop(context);
                       ScaffoldMessenger.of(this.context).showSnackBar(
-                        SnackBar(content: Text(ok ? 'Driver verified.' : (ctrl.errorMessage ?? 'Failed'))),
+                        SnackBar(
+                          content: Text(
+                            ok
+                                ? 'Driver verified.'
+                                : (ctrl.errorMessage ?? 'Failed'),
+                          ),
+                        ),
                       );
                       await ctrl.refreshMasters();
                     },
@@ -168,27 +194,43 @@ class _SupervisorMastersScreenState extends State<SupervisorMastersScreen>
                       final ok = await ctrl.setDriverActive(
                         id,
                         active,
-                        reason: active ? 'Activated from SMT Mobile' : 'Suspended from SMT Mobile',
+                        reason: active
+                            ? 'Activated from SMT Mobile'
+                            : 'Suspended from SMT Mobile',
                       );
-                      if (!mounted) return;
+                      if (!mounted || !context.mounted) return;
                       Navigator.pop(context);
                       ScaffoldMessenger.of(this.context).showSnackBar(
-                        SnackBar(content: Text(ok ? 'Driver updated.' : (ctrl.errorMessage ?? 'Failed'))),
+                        SnackBar(
+                          content: Text(
+                            ok
+                                ? 'Driver updated.'
+                                : (ctrl.errorMessage ?? 'Failed'),
+                          ),
+                        ),
                       );
                       await ctrl.refreshMasters();
                     },
-                    child: Text(driver['active'] == true ? 'Deactivate' : 'Activate'),
+                    child: Text(
+                      driver['active'] == true ? 'Deactivate' : 'Activate',
+                    ),
                   ),
                   OutlinedButton(
                     onPressed: () async {
                       final password = await _promptPassword();
-                      if (password == null || !mounted) return;
+                      if (!mounted || password == null || !context.mounted) {
+                        return;
+                      }
                       final ok = await ctrl.provisionDriverLogin(id, password);
-                      if (!mounted) return;
+                      if (!mounted || !context.mounted) return;
                       Navigator.pop(context);
                       ScaffoldMessenger.of(this.context).showSnackBar(
                         SnackBar(
-                          content: Text(ok ? 'Login account provisioned.' : (ctrl.errorMessage ?? 'Failed')),
+                          content: Text(
+                            ok
+                                ? 'Login account provisioned.'
+                                : (ctrl.errorMessage ?? 'Failed'),
+                          ),
                         ),
                       );
                     },
@@ -216,10 +258,15 @@ class _SupervisorMastersScreenState extends State<SupervisorMastersScreen>
         content: TextField(
           controller: controller,
           obscureText: true,
-          decoration: const InputDecoration(labelText: 'Password (min 8 chars)'),
+          decoration: const InputDecoration(
+            labelText: 'Password (min 8 chars)',
+          ),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Cancel'),
+          ),
           ElevatedButton(
             onPressed: () {
               final value = controller.text;
@@ -247,7 +294,13 @@ class _SupervisorMastersScreenState extends State<SupervisorMastersScreen>
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('${company['name']}', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
+              Text(
+                '${company['name']}',
+                style: const TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
               const SizedBox(height: 8),
               Text('Settlement snapshot'),
               const SizedBox(height: 8),

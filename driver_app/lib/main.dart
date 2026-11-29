@@ -28,9 +28,13 @@ Future<void> main() async {
   );
   final driver = DriverController(driverApi);
   final supervisor = SupervisorController(supervisorApi);
+  apiClient.onSessionChanged = () {
+    driver.resetSession();
+    supervisor.resetSession();
+  };
   apiClient.onUnauthorized = auth.handleUnauthorized;
-  await auth.restoreSession();
   runApp(SmtMobileApp(auth: auth, driver: driver, supervisor: supervisor));
+  await auth.restoreSession();
 }
 
 class SmtMobileApp extends StatelessWidget {

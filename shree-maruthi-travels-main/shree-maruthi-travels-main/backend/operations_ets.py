@@ -8,6 +8,7 @@ from __future__ import annotations
 import uuid
 from datetime import date, datetime, timedelta
 from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
+import math
 
 import dev_postgres as pg
 
@@ -38,9 +39,10 @@ def _num(value):
     if value is None:
         return None
     try:
-        return float(value)
+        number = float(value)
     except (TypeError, ValueError):
         return None
+    return number if math.isfinite(number) else None
 
 
 def _money(value, allow_zero=False):
@@ -50,11 +52,20 @@ def _money(value, allow_zero=False):
         amount = Decimal(str(value)).quantize(_MONEY)
     except (InvalidOperation, TypeError, ValueError):
         return False
+    if not amount.is_finite():
+        return False
     if amount < 0:
         return False
     if amount == 0 and not allow_zero:
         return False
     return amount
+
+
+def _contract_contribution(package_amount, driver_pay):
+    """Contract revenue less contractual driver pay, before fleet costs."""
+    package = _num(package_amount) or 0.0
+    driver = _num(driver_pay) or 0.0
+    return round(package - driver, 2)
 
 
 def _date(value, required=False):
@@ -106,50 +117,71 @@ def _can_branch(cur, branch_id):
     return bool(row and row[0])
 
 
+def _branch_codes():
+    # Only the app connection can read the branch directory. Operational rows
+    # still come from the actor's transaction under its row-level policies.
+    return {row["id"]: row["code"] for row in (pg.list_branches(include_inactive=True) or [])}
+
+
 def ets_dashboard(user_id, branch_id=None):
     """Company-wise ETS board: vehicles, drivers, packages, maintenance due."""
 
     def work(cur):
+        codes = _branch_codes()
         packages_ready = _schema_packages_ready(cur)
         maintenance_ready = _schema_maintenance_ready(cur)
-        params = []
-        branch_clause = ""
-        if branch_id:
-            branch_clause = "AND cb.branch_id = %s::uuid"
-            params.append(branch_id)
-
         package_select = (
-            "COALESCE(SUM(c.monthly_package_amount) FILTER (WHERE c.status = 'active'), 0),"
-            "COALESCE(SUM(c.driver_monthly_pay) FILTER (WHERE c.status = 'active'), 0),"
+            "COALESCE((SELECT SUM(c.monthly_package_amount) "
+            "FROM ets_contracts c WHERE c.company_id = co.id "
+            "AND c.status = 'active' "
+            "AND (sb.branch_id IS NULL OR c.branch_id = sb.branch_id)), 0), "
+            "COALESCE((SELECT SUM(c.driver_monthly_pay) "
+            "FROM ets_contracts c WHERE c.company_id = co.id "
+            "AND c.status = 'active' "
+            "AND (sb.branch_id IS NULL OR c.branch_id = sb.branch_id)), 0)"
             if packages_ready
-            else "0::numeric, 0::numeric,"
+            else "0::numeric, 0::numeric"
         )
         cur.execute(
             f"""
+            WITH selected_branch AS (SELECT %s::uuid AS branch_id)
             SELECT co.id::text, co.name,
-                   COUNT(DISTINCT cv.vehicle_id) AS vehicle_count,
-                   COUNT(DISTINCT cd.driver_id) AS driver_count,
-                   COUNT(DISTINCT c.id) FILTER (WHERE c.status = 'active') AS active_contracts,
-                   {package_select}
-                   COUNT(DISTINCT b.id) FILTER (
-                       WHERE b.origin = 'ets_occurrence'
-                         AND b.trip_date = CURRENT_DATE
-                   ) AS trips_today
+                   (SELECT COUNT(DISTINCT cv.vehicle_id)
+                    FROM company_vehicles cv
+                    JOIN vehicles v ON v.id = cv.vehicle_id
+                    WHERE cv.company_id = co.id
+                      AND (sb.branch_id IS NULL OR v.branch_id = sb.branch_id)) AS vehicle_count,
+                   (SELECT COUNT(DISTINCT cd.driver_id)
+                    FROM company_drivers cd
+                    JOIN driver_branches db ON db.driver_id = cd.driver_id
+                    WHERE cd.company_id = co.id
+                      AND (sb.branch_id IS NULL OR db.branch_id = sb.branch_id)) AS driver_count,
+                   (SELECT COUNT(*)
+                    FROM ets_contracts c
+                    WHERE c.company_id = co.id AND c.status = 'active'
+                      AND (sb.branch_id IS NULL OR c.branch_id = sb.branch_id)) AS active_contracts,
+                   {package_select},
+                   (SELECT COUNT(*)
+                    FROM bookings b
+                    WHERE b.company_id = co.id
+                      AND b.origin = 'ets_occurrence'
+                      AND b.trip_date = CURRENT_DATE
+                      AND (sb.branch_id IS NULL OR b.branch_id = sb.branch_id)) AS trips_today
             FROM companies co
-            JOIN company_branches cb ON cb.company_id = co.id
-            LEFT JOIN company_vehicles cv ON cv.company_id = co.id
-            LEFT JOIN company_drivers cd ON cd.company_id = co.id
-            LEFT JOIN ets_contracts c ON c.company_id = co.id AND c.branch_id = cb.branch_id
-            LEFT JOIN bookings b ON b.company_id = co.id AND b.branch_id = cb.branch_id
-            WHERE TRUE
-              {branch_clause}
-            GROUP BY co.id, co.name
+            CROSS JOIN selected_branch sb
+            WHERE EXISTS (
+                SELECT 1 FROM company_branches cb
+                WHERE cb.company_id = co.id
+                  AND (sb.branch_id IS NULL OR cb.branch_id = sb.branch_id)
+            )
             ORDER BY co.name
             """,
-            params,
+            (branch_id,),
         )
         companies = []
         for r in cur.fetchall():
+            package_total = _num(r[5]) or 0.0
+            driver_pay_total = _num(r[6]) or 0.0
             companies.append(
                 {
                     "company_id": r[0],
@@ -157,8 +189,11 @@ def ets_dashboard(user_id, branch_id=None):
                     "vehicle_count": int(r[2] or 0),
                     "driver_count": int(r[3] or 0),
                     "active_contracts": int(r[4] or 0),
-                    "monthly_package_total": _num(r[5]) or 0,
-                    "driver_monthly_pay_total": _num(r[6]) or 0,
+                    "monthly_package_total": package_total,
+                    "driver_monthly_pay_total": driver_pay_total,
+                    "monthly_contract_contribution_before_vehicle_costs": _contract_contribution(
+                        package_total, driver_pay_total
+                    ),
                     "trips_today": int(r[7] or 0),
                 }
             )
@@ -175,10 +210,9 @@ def ets_dashboard(user_id, branch_id=None):
                 f"""
                 SELECT m.id::text, v.id::text, v.registration_number, v.model,
                        m.category, m.description, m.next_due_date, m.cost,
-                       b.code
+                       m.branch_id::text
                 FROM vehicle_maintenance_logs m
                 JOIN vehicles v ON v.id = m.vehicle_id
-                JOIN branches b ON b.id = m.branch_id
                 WHERE m.next_due_date IS NOT NULL
                   AND m.next_due_date <= CURRENT_DATE + INTERVAL '30 days'
                   {due_branch}
@@ -198,7 +232,7 @@ def ets_dashboard(user_id, branch_id=None):
                         "description": r[5],
                         "next_due_date": _iso(r[6]),
                         "cost": _num(r[7]),
-                        "branch_code": r[8],
+                        "branch_code": codes.get(r[8]),
                         "overdue": bool(r[6] and r[6] < date.today()),
                     }
                 )
@@ -211,10 +245,9 @@ def ets_dashboard(user_id, branch_id=None):
         cur.execute(
             f"""
             SELECT vd.id::text, v.id::text, v.registration_number, vd.doc_type,
-                   vd.doc_number, vd.expiry_date, b.code
+                   vd.doc_number, vd.expiry_date, v.branch_id::text
             FROM vehicle_documents vd
             JOIN vehicles v ON v.id = vd.vehicle_id
-            JOIN branches b ON b.id = v.branch_id
             WHERE vd.expiry_date IS NOT NULL
               AND vd.expiry_date <= CURRENT_DATE + INTERVAL '45 days'
               {doc_branch}
@@ -232,7 +265,7 @@ def ets_dashboard(user_id, branch_id=None):
                     "doc_type": r[3],
                     "doc_number": r[4],
                     "expiry_date": _iso(r[5]),
-                    "branch_code": r[6],
+                    "branch_code": codes.get(r[6]),
                     "overdue": bool(r[5] and r[5] < date.today()),
                 }
             )
@@ -251,6 +284,13 @@ def ets_dashboard(user_id, branch_id=None):
                 "monthly_package_total": round(
                     sum(c["monthly_package_total"] for c in companies), 2
                 ),
+                "monthly_contract_contribution_before_vehicle_costs": round(
+                    sum(
+                        c["monthly_contract_contribution_before_vehicle_costs"]
+                        for c in companies
+                    ),
+                    2,
+                ),
                 "maintenance_due": len(maintenance_due),
                 "documents_due": len(docs_due),
             },
@@ -264,6 +304,7 @@ def ets_dashboard(user_id, branch_id=None):
 
 def list_contracts(user_id, company_id=None, branch_id=None, status=None):
     def work(cur):
+        codes = _branch_codes()
         packages_ready = _schema_packages_ready(cur)
         clauses = ["TRUE"]
         params = []
@@ -283,7 +324,7 @@ def list_contracts(user_id, company_id=None, branch_id=None, status=None):
         )
         cur.execute(
             f"""
-            SELECT c.id::text, c.company_id::text, co.name, c.branch_id::text, b.code,
+            SELECT c.id::text, c.company_id::text, co.name, c.branch_id::text,
                    c.route_name, c.planned_start, c.route_text, c.cab_type,
                    c.days_of_week, c.shift_start::text, c.shift_end::text,
                    c.active_from, c.active_until, c.status,
@@ -294,7 +335,6 @@ def list_contracts(user_id, company_id=None, branch_id=None, status=None):
                    )
             FROM ets_contracts c
             JOIN companies co ON co.id = c.company_id
-            JOIN branches b ON b.id = c.branch_id
             WHERE {" AND ".join(clauses)}
             ORDER BY co.name, c.route_name, c.active_from DESC
             LIMIT 300
@@ -309,22 +349,22 @@ def list_contracts(user_id, company_id=None, branch_id=None, status=None):
                     "company_id": r[1],
                     "company_name": r[2],
                     "branch_id": r[3],
-                    "branch_code": r[4],
-                    "route_name": r[5],
-                    "planned_start": r[6],
-                    "route_text": r[7],
-                    "cab_type": r[8],
-                    "days_of_week": list(r[9] or []),
-                    "shift_start": r[10],
-                    "shift_end": r[11],
-                    "active_from": _iso(r[12]),
-                    "active_until": _iso(r[13]),
-                    "status": r[14],
-                    "monthly_package_amount": _num(r[15]),
-                    "driver_monthly_pay": _num(r[16]),
-                    "vehicle_count": r[17],
-                    "notes": r[18],
-                    "trips_today": int(r[19] or 0),
+                    "branch_code": codes.get(r[3]),
+                    "route_name": r[4],
+                    "planned_start": r[5],
+                    "route_text": r[6],
+                    "cab_type": r[7],
+                    "days_of_week": list(r[8] or []),
+                    "shift_start": r[9],
+                    "shift_end": r[10],
+                    "active_from": _iso(r[11]),
+                    "active_until": _iso(r[12]),
+                    "status": r[13],
+                    "monthly_package_amount": _num(r[14]),
+                    "driver_monthly_pay": _num(r[15]),
+                    "vehicle_count": r[16],
+                    "notes": r[17],
+                    "trips_today": int(r[18] or 0),
                 }
             )
         return {"ok": True, "contracts": items, "schema_packages": packages_ready}
@@ -660,6 +700,7 @@ def generate_contract_trips(user_id, contract_id, payload=None):
 
 def list_maintenance(user_id, vehicle_id=None, branch_id=None):
     def work(cur):
+        codes = _branch_codes()
         if not _schema_maintenance_ready(cur):
             return {
                 "ok": False,
@@ -677,11 +718,10 @@ def list_maintenance(user_id, vehicle_id=None, branch_id=None):
         cur.execute(
             f"""
             SELECT m.id::text, m.vehicle_id::text, v.registration_number, v.model,
-                   m.branch_id::text, b.code, m.service_date, m.category, m.description,
+                   m.branch_id::text, m.service_date, m.category, m.description,
                    m.cost, m.odometer_km, m.next_due_date, m.vendor_name, m.created_at
             FROM vehicle_maintenance_logs m
             JOIN vehicles v ON v.id = m.vehicle_id
-            JOIN branches b ON b.id = m.branch_id
             WHERE {" AND ".join(clauses)}
             ORDER BY m.service_date DESC, m.created_at DESC
             LIMIT 300
@@ -695,15 +735,15 @@ def list_maintenance(user_id, vehicle_id=None, branch_id=None):
                 "registration_number": r[2],
                 "model": r[3],
                 "branch_id": r[4],
-                "branch_code": r[5],
-                "service_date": _iso(r[6]),
-                "category": r[7],
-                "description": r[8],
-                "cost": _num(r[9]),
-                "odometer_km": _num(r[10]),
-                "next_due_date": _iso(r[11]),
-                "vendor_name": r[12],
-                "created_at": _iso(r[13]),
+                "branch_code": codes.get(r[4]),
+                "service_date": _iso(r[5]),
+                "category": r[6],
+                "description": r[7],
+                "cost": _num(r[8]),
+                "odometer_km": _num(r[9]),
+                "next_due_date": _iso(r[10]),
+                "vendor_name": r[11],
+                "created_at": _iso(r[12]),
             }
             for r in cur.fetchall()
         ]
@@ -824,13 +864,13 @@ def company_fleet(user_id, company_id):
         company = cur.fetchone()
         if company is None:
             return {"ok": False, "error": "not_found", "message": "Company was not found."}
+        codes = _branch_codes()
         cur.execute(
             """
             SELECT v.id::text, v.registration_number, v.model, v.fuel_type, v.is_ev,
-                   v.status, b.code, d.display_name
+                   v.status, v.branch_id::text, d.display_name
             FROM company_vehicles cv
             JOIN vehicles v ON v.id = cv.vehicle_id
-            JOIN branches b ON b.id = v.branch_id
             LEFT JOIN drivers d ON d.id = v.usual_driver_id
             WHERE cv.company_id = %s::uuid
             ORDER BY v.registration_number
@@ -845,24 +885,17 @@ def company_fleet(user_id, company_id):
                 "fuel_type": r[3],
                 "is_ev": bool(r[4]),
                 "status": r[5],
-                "branch_code": r[6],
+                "branch_code": codes.get(r[6]),
                 "usual_driver": r[7],
             }
             for r in cur.fetchall()
         ]
         cur.execute(
             """
-            SELECT d.id::text, d.display_name, d.phone, d.active, b.code
+            SELECT d.id::text, d.display_name, d.phone, d.active,
+                   ARRAY(SELECT db.branch_id::text FROM driver_branches db WHERE db.driver_id = d.id)
             FROM company_drivers cd
             JOIN drivers d ON d.id = cd.driver_id
-            LEFT JOIN LATERAL (
-                SELECT br.code
-                FROM driver_branches db
-                JOIN branches br ON br.id = db.branch_id
-                WHERE db.driver_id = d.id
-                ORDER BY br.code
-                LIMIT 1
-            ) b ON true
             WHERE cd.company_id = %s::uuid
             ORDER BY d.display_name
             """,
@@ -874,7 +907,7 @@ def company_fleet(user_id, company_id):
                 "display_name": r[1],
                 "phone": r[2],
                 "active": bool(r[3]),
-                "branch_code": r[4],
+                "branch_code": min((codes[bid] for bid in r[4] if bid in codes), default=None),
             }
             for r in cur.fetchall()
         ]

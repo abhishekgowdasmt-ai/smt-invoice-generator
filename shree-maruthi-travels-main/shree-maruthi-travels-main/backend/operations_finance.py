@@ -8,15 +8,47 @@ from __future__ import annotations
 
 import re
 import uuid
-from datetime import date, datetime, timedelta
+from datetime import date, datetime, timedelta, timezone
 from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
 
 import dev_postgres as pg
+from shared_api_contracts import is_round_trip
 
 _PAYMENT_METHODS = ("cash", "neft", "rtgs", "upi", "cheque", "card", "other")
 _EXPENSE_STATUSES = ("recorded", "approved", "paid", "cancelled")
 _PAYOUT_STATUSES = ("pending", "paid", "cancelled")
 _MONEY = Decimal("0.01")
+PAYOUT_SLA_HOURS = 48
+_ROUND_TRIP_MESSAGE = "Review the round-trip GPS trail and enter a manual amount with the reason."
+_ROUND_TRIP_AUDIT = """EXISTS (SELECT 1 FROM audit_logs review
+    WHERE review.entity_name = 'driver_payouts' AND review.entity_id = p.id::text
+      AND review.action = 'payout.round_trip_review')"""
+
+
+def _iso_utc(value):
+    if value is None:
+        return None
+    if value.tzinfo is None:
+        value = value.replace(tzinfo=timezone.utc)
+    else:
+        value = value.astimezone(timezone.utc)
+    return value.isoformat().replace("+00:00", "Z")
+
+
+def _payout_sla_timing(completed_at, now):
+    if completed_at is None:
+        return None, None
+    if completed_at.tzinfo is None:
+        completed_utc = completed_at.replace(tzinfo=timezone.utc)
+    else:
+        completed_utc = completed_at.astimezone(timezone.utc)
+    if now.tzinfo is None:
+        now_utc = now.replace(tzinfo=timezone.utc)
+    else:
+        now_utc = now.astimezone(timezone.utc)
+    pay_by = completed_utc + timedelta(hours=PAYOUT_SLA_HOURS)
+    hours_left = (pay_by - now_utc).total_seconds() / 3600.0
+    return pay_by, hours_left
 
 # Bank details for authenticated print only. Not served on public routes.
 _BANK_DETAILS = {
@@ -106,7 +138,12 @@ def _money(value, *, allow_zero=False):
             return False
     except (InvalidOperation, ValueError):
         return False
-    amount = amount.quantize(_MONEY, rounding=ROUND_HALF_UP)
+    if not amount.is_finite():
+        return False
+    try:
+        amount = amount.quantize(_MONEY, rounding=ROUND_HALF_UP)
+    except InvalidOperation:
+        return False
     if allow_zero:
         if amount < 0 or amount > Decimal("9999999999.99"):
             return False
@@ -1130,7 +1167,10 @@ def create_payout(user_id, payload):
         return {"ok": False, "error": "invalid", "message": "Payout details are not valid."}
     booking_id = pg._parse_uuid(payload.get("booking_id"))
     driver_id = pg._parse_uuid(payload.get("driver_id"))
-    amount = _money(payload.get("amount"), allow_zero=True)
+    if payload.get("driver_id") not in (None, "") and driver_id is None:
+        return {"ok": False, "error": "invalid", "message": "Driver is not valid."}
+    rate_mode = str(payload.get("rate_mode") or "").strip().lower()
+    amount = None if rate_mode else _money(payload.get("amount"), allow_zero=True)
     notes = _text(payload.get("notes"), limit=1000)
     reference = _text(payload.get("reference"), limit=120)
     status = (_text(payload.get("status"), limit=20) or "pending")
@@ -1154,7 +1194,7 @@ def create_payout(user_id, payload):
             cur.execute(
                 """
                 SELECT b.id::text, b.branch_id::text, b.status,
-                       a.driver_id::text
+                       a.driver_id::text, b.duty_type
                 FROM bookings b
                 LEFT JOIN booking_assignments a
                   ON a.booking_id = b.id AND a.status = 'completed'
@@ -1177,7 +1217,25 @@ def create_payout(user_id, payload):
                     "error": "conflict",
                     "message": "Only completed duties can receive a payout.",
                 }
-            resolved_driver = driver_id or booking[3]
+            cur.execute(
+                """
+                SELECT 1 FROM driver_payouts
+                WHERE booking_id = %s::uuid AND status <> 'cancelled'
+                LIMIT 1
+                """,
+                (booking_id,),
+            )
+            if cur.fetchone():
+                cur.execute("RELEASE SAVEPOINT finance_write")
+                return {
+                    "ok": False,
+                    "error": "conflict",
+                    "message": "An active payout already exists for this booking.",
+                }
+            if booking[3] and driver_id and driver_id != booking[3]:
+                cur.execute("RELEASE SAVEPOINT finance_write")
+                return {"ok": False, "error": "invalid", "message": "Payout driver must match the completed duty."}
+            resolved_driver = booking[3] or driver_id
             if resolved_driver is None:
                 cur.execute("RELEASE SAVEPOINT finance_write")
                 return {
@@ -1185,11 +1243,22 @@ def create_payout(user_id, payload):
                     "error": "invalid",
                     "message": "Driver is required for this payout.",
                 }
+            rate = _money(payload.get("rate"), allow_zero=True)
+            if rate_mode and rate_mode not in ("km", "hours"):
+                cur.execute("RELEASE SAVEPOINT finance_write")
+                return {
+                    "ok": False,
+                    "error": "invalid",
+                    "message": "Rate mode must be kilometres or hours.",
+                }
             payout_amount = amount
             payout_notes = notes
-            rate_mode = str(payload.get("rate_mode") or "").strip().lower()
-            rate = _money(payload.get("rate"), allow_zero=True)
-            if (payout_amount is None or payout_amount <= 0) and rate_mode in ("km", "hours"):
+            reviewed = payload.get("round_trip_reviewed") is True
+            round_trip = is_round_trip(booking[4]) or reviewed
+            if round_trip and (rate_mode or not reviewed or not notes):
+                cur.execute("RELEASE SAVEPOINT finance_write")
+                return {"ok": False, "error": "round_trip_review", "message": _ROUND_TRIP_MESSAGE}
+            if rate_mode in ("km", "hours"):
                 if rate is False or rate is None or rate < 0:
                     cur.execute("RELEASE SAVEPOINT finance_write")
                     return {
@@ -1197,20 +1266,29 @@ def create_payout(user_id, payload):
                         "error": "invalid",
                         "message": "Rate is not valid.",
                     }
-                cur.execute(
-                    """
-                    SELECT total_km, driver_km, driver_hours
-                    FROM duty_readings
-                    WHERE booking_id = %s::uuid
-                    """,
-                    (booking_id,),
-                )
-                reading = cur.fetchone()
-                units = None
-                if reading:
-                    units = reading[0] if rate_mode == "km" else reading[2]
-                    if rate_mode == "km" and units is None:
-                        units = reading[1]
+                if rate_mode == "km":
+                    import operations_gps
+
+                    gps = operations_gps.summarize_booking_gps(cur, booking_id)
+                    if gps["quality_status"] != "good":
+                        cur.execute("RELEASE SAVEPOINT finance_write")
+                        detail = " ".join(gps["quality_issues"][:2])
+                        return {
+                            "ok": False,
+                            "error": "gps_quality",
+                            "message": "Kilometre-rate payout is blocked. %s Enter a manual amount with a reason."
+                            % detail,
+                        }
+                    units = gps["gps_km"]
+                    rate_source = "GPS"
+                else:
+                    cur.execute(
+                        "SELECT driver_hours FROM duty_readings WHERE booking_id = %s::uuid",
+                        (booking_id,),
+                    )
+                    reading = cur.fetchone()
+                    units = reading[0] if reading else None
+                    rate_source = "recorded hours"
                 if units is None:
                     cur.execute("RELEASE SAVEPOINT finance_write")
                     return {
@@ -1221,9 +1299,27 @@ def create_payout(user_id, payload):
                 payout_amount = (
                     Decimal(str(units)) * rate
                 ).quantize(_MONEY, rounding=ROUND_HALF_UP)
-                if not notes:
-                    auto_notes = "Auto %s × %s %s" % (rate, units, rate_mode)
-                    payout_notes = auto_notes
+                calculation_note = "%s rate %s × %s %s" % (
+                    rate_source,
+                    rate,
+                    units,
+                    "km" if rate_mode == "km" else "hours",
+                )
+                payout_notes = "%s%s" % (
+                    calculation_note,
+                    ("; " + notes) if notes else "",
+                )
+            else:
+                import operations_gps
+
+                gps = operations_gps.summarize_booking_gps(cur, booking_id)
+                if gps["quality_status"] != "good" and not notes:
+                    cur.execute("RELEASE SAVEPOINT finance_write")
+                    return {
+                        "ok": False,
+                        "error": "manual_reason_required",
+                        "message": "GPS is missing or low quality. Enter a reason for the manual payout amount.",
+                    }
             if payout_amount is None or payout_amount <= 0:
                 cur.execute("RELEASE SAVEPOINT finance_write")
                 return {
@@ -1232,7 +1328,7 @@ def create_payout(user_id, payload):
                     "message": "Payout amount is required.",
                 }
             payout_id = str(uuid.uuid4())
-            paid_at = datetime.utcnow() if status == "paid" else None
+            paid_at = datetime.now(timezone.utc) if status == "paid" else None
             cur.execute(
                 """
                 INSERT INTO driver_payouts (
@@ -1258,8 +1354,11 @@ def create_payout(user_id, payload):
                 "payout.create",
                 "driver_payouts",
                 payout_id,
-                "Created driver payout %s" % payout_amount,
+                "Created driver payout INR %s. %s" % (payout_amount, payout_notes or "Manual amount"),
             )
+            if round_trip:
+                _audit(cur, user_id, booking[1], "payout.round_trip_review", "driver_payouts", payout_id,
+                       "Reviewed trail. Manual payout INR %s. %s" % (payout_amount, notes))
             payout = _select_payout(cur, payout_id)
         except psycopg.Error as exc:
             cur.execute("ROLLBACK TO SAVEPOINT finance_write")
@@ -1275,7 +1374,8 @@ def _select_payout(cur, payout_id):
         """
         SELECT p.id::text, p.booking_id::text, p.driver_id::text, p.currency, p.status,
                p.amount, p.paid_at, p.notes, p.reference, p.created_at,
-               d.display_name, b.source_booking_id, b.branch_id::text
+               d.display_name, b.source_booking_id, b.branch_id::text, b.duty_type,
+               """ + _ROUND_TRIP_AUDIT + """
         FROM driver_payouts p
         JOIN drivers d ON d.id = p.driver_id
         JOIN bookings b ON b.id = p.booking_id
@@ -1300,6 +1400,7 @@ def _select_payout(cur, payout_id):
         "driver_name": row[10],
         "source_booking_id": row[11],
         "branch_id": row[12],
+        "round_trip_review_pending": row[4] == "pending" and is_round_trip(row[13]) and not row[14],
     }
 
 
@@ -1320,7 +1421,9 @@ def update_payout(user_id, payout_id, payload):
         try:
             cur.execute(
                 """
-                SELECT p.id::text, b.branch_id::text, p.status
+                SELECT p.id::text, b.branch_id::text, p.status,
+                       p.booking_id::text, p.amount, p.notes, b.duty_type,
+                       """ + _ROUND_TRIP_AUDIT + """
                 FROM driver_payouts p
                 JOIN bookings b ON b.id = p.booking_id
                 WHERE p.id = %s::uuid
@@ -1338,6 +1441,29 @@ def update_payout(user_id, payout_id, payload):
             if row[2] == "cancelled":
                 cur.execute("RELEASE SAVEPOINT finance_write")
                 return {"ok": False, "error": "conflict", "message": "Cancelled payouts cannot be changed."}
+            reviewed = payload.get("round_trip_reviewed") is True
+            round_trip = is_round_trip(row[6]) or row[7] or reviewed
+            if round_trip:
+                editing_amount = "amount" in payload
+                paying_unreviewed = str(payload.get("status", "")).strip().lower() == "paid" and not row[7]
+                reason = _text(payload.get("notes"), limit=1000)
+                needs_review = reviewed or editing_amount or paying_unreviewed or "notes" in payload
+                manual_review = reviewed and editing_amount and reason
+                if payload.get("rate_mode") or (needs_review and not manual_review):
+                    cur.execute("RELEASE SAVEPOINT finance_write")
+                    return {"ok": False, "error": "round_trip_review", "message": _ROUND_TRIP_MESSAGE}
+            if "amount" in payload and not _text(payload.get("notes"), limit=1000):
+                cur.execute("RELEASE SAVEPOINT finance_write")
+                return {"ok": False, "error": "manual_reason_required",
+                        "message": "Include a reason when adjusting a payout amount."}
+            if "notes" in payload and not _text(payload.get("notes"), limit=1000):
+                import operations_gps
+
+                gps = operations_gps.summarize_booking_gps(cur, row[3])
+                if gps["quality_status"] != "good":
+                    cur.execute("RELEASE SAVEPOINT finance_write")
+                    return {"ok": False, "error": "manual_reason_required",
+                            "message": "Keep the manual payout reason while GPS is missing or low quality."}
             fields = []
             values = []
             if "status" in payload:
@@ -1381,6 +1507,9 @@ def update_payout(user_id, payout_id, payload):
                 "UPDATE driver_payouts SET " + ", ".join(fields) + " WHERE id = %s::uuid",
                 values,
             )
+            if reviewed:
+                _audit(cur, user_id, row[1], "payout.round_trip_review", "driver_payouts", payout_id,
+                       "Reviewed trail. Manual payout INR %s. %s" % (amount, notes))
             _audit(
                 cur,
                 user_id,
@@ -1388,7 +1517,10 @@ def update_payout(user_id, payout_id, payload):
                 "payout.update",
                 "driver_payouts",
                 payout_id,
-                "Updated driver payout",
+                "Adjusted INR %s to %s. Reason: %s. Previous notes: %s" % (
+                    row[4], amount, notes, row[5] or ""
+                ) if "amount" in payload else "Updated driver payout: %s" % ", ".join(sorted(
+                    key for key in ("notes", "reference", "status") if key in payload)),
             )
             payout = _select_payout(cur, payout_id)
         except psycopg.Error as exc:
@@ -1439,20 +1571,14 @@ def list_payouts(user_id, branch_id=None, status=None, driver_id=None):
     return pg._actor_work(user_id, work)
 
 
-def list_payout_sla(user_id, branch_id=None, within_hours=48):
-    """Completed duties needing driver pay within the SLA window (default 48h)."""
-    try:
-        window = int(within_hours)
-    except (TypeError, ValueError):
-        window = 48
-    if window < 1:
-        window = 48
+def list_payout_sla(user_id, branch_id=None):
+    """Completed duties with a contractual deadline of 48 elapsed hours."""
 
     def work(cur):
         blocked = _schema_or_unavailable(cur)
         if blocked:
             return blocked
-        params = [window]
+        params = []
         branch_clause = ""
         if branch_id:
             branch_clause = "AND b.branch_id = %s::uuid"
@@ -1466,7 +1592,7 @@ def list_payout_sla(user_id, branch_id=None, within_hours=48):
                    b.cab_type,
                    a.driver_id::text,
                    d.display_name,
-                   COALESCE(s.ended_at, a.decided_at, b.created_at) AS completed_at,
+                   s.ended_at AS completed_at,
                    dr.total_km,
                    dr.driver_hours,
                    dr.driver_km,
@@ -1496,13 +1622,13 @@ def list_payout_sla(user_id, branch_id=None, within_hours=48):
             ) p ON true
             WHERE b.status = 'completed'
               %s
-            ORDER BY completed_at ASC NULLS LAST
+            ORDER BY (p.status IS NOT DISTINCT FROM 'paid'), completed_at ASC NULLS LAST, b.id
             LIMIT 300
             """
             % branch_clause,
             params,
         )
-        now = datetime.utcnow()
+        now = datetime.now(timezone.utc)
         items = []
         overdue = 0
         due_soon = 0
@@ -1513,12 +1639,7 @@ def list_payout_sla(user_id, branch_id=None, within_hours=48):
             hours_left = None
             sla_state = "unknown"
             if completed_at is not None:
-                if getattr(completed_at, "tzinfo", None) is not None:
-                    completed_naive = completed_at.replace(tzinfo=None)
-                else:
-                    completed_naive = completed_at
-                pay_by = completed_naive + timedelta(hours=window)
-                hours_left = round((pay_by - now).total_seconds() / 3600.0, 1)
+                pay_by, hours_left = _payout_sla_timing(completed_at, now)
                 if r[12] == "paid":
                     sla_state = "paid"
                 elif hours_left < 0:
@@ -1532,9 +1653,10 @@ def list_payout_sla(user_id, branch_id=None, within_hours=48):
                 else:
                     sla_state = "pending"
                     unpaid += 1
-            elif r[12] != "paid":
+            elif r[12] == "paid":
+                sla_state = "paid"
+            else:
                 unpaid += 1
-                sla_state = "pending"
             items.append(
                 {
                     "booking_id": r[0],
@@ -1544,12 +1666,10 @@ def list_payout_sla(user_id, branch_id=None, within_hours=48):
                     "cab_type": r[4],
                     "driver_id": r[5],
                     "driver_name": r[6],
-                    "completed_at": pg._booking_value(completed_at)
-                    if hasattr(pg, "_booking_value")
-                    else (completed_at.isoformat() if completed_at else None),
-                    "pay_by_at": pay_by.isoformat() + "Z" if pay_by else None,
-                    "hours_left": hours_left,
-                    "sla_hours": window,
+                    "completed_at": _iso_utc(completed_at),
+                    "pay_by_at": _iso_utc(pay_by),
+                    "hours_left": round(hours_left, 1) if hours_left is not None else None,
+                    "sla_hours": PAYOUT_SLA_HOURS,
                     "sla_state": sla_state,
                     "total_km": float(r[8]) if r[8] is not None else None,
                     "driver_hours": float(r[9]) if r[9] is not None else None,
@@ -1557,12 +1677,12 @@ def list_payout_sla(user_id, branch_id=None, within_hours=48):
                     "payout_id": r[11],
                     "payout_status": r[12],
                     "payout_amount": float(r[13]) if r[13] is not None else None,
-                    "paid_at": r[14].isoformat() + "Z" if r[14] else None,
+                    "paid_at": _iso_utc(r[14]),
                 }
             )
         return {
             "ok": True,
-            "sla_hours": window,
+            "sla_hours": PAYOUT_SLA_HOURS,
             "summary": {
                 "total": len(items),
                 "unpaid": unpaid,
@@ -1576,7 +1696,7 @@ def list_payout_sla(user_id, branch_id=None, within_hours=48):
 
 
 def quote_payout_from_rate(user_id, payload):
-    """Calculate payout amount from duty readings × manual rate (km or hours)."""
+    """Calculate payout from quality-checked GPS km or recorded duty hours."""
     if not isinstance(payload, dict):
         return {"ok": False, "error": "invalid", "message": "Rate details are not valid."}
     booking_id = pg._parse_uuid(payload.get("booking_id"))
@@ -1600,7 +1720,7 @@ def quote_payout_from_rate(user_id, payload):
         cur.execute(
             """
             SELECT b.id::text, b.status, b.branch_id::text,
-                   dr.total_km, dr.driver_km, dr.driver_hours
+                   dr.driver_hours, b.duty_type
             FROM bookings b
             LEFT JOIN duty_readings dr ON dr.booking_id = b.id
             WHERE b.id = %s::uuid
@@ -1618,11 +1738,26 @@ def quote_payout_from_rate(user_id, payload):
                 "error": "conflict",
                 "message": "Only completed duties can be rated.",
             }
+        if is_round_trip(row[4]):
+            return {"ok": False, "error": "round_trip_review", "message": _ROUND_TRIP_MESSAGE}
         units = None
         if rate_mode == "km":
-            units = row[3] if row[3] is not None else row[4]
+            import operations_gps
+
+            gps = operations_gps.summarize_booking_gps(cur, booking_id)
+            if gps["quality_status"] != "good":
+                detail = " ".join(gps["quality_issues"][:2])
+                return {
+                    "ok": False,
+                    "error": "gps_quality",
+                    "message": "GPS kilometre quote is blocked. %s Enter a manual amount with a reason."
+                    % detail,
+                }
+            units = gps["gps_km"]
+            source = "GPS"
         else:
-            units = row[5]
+            units = row[3]
+            source = "recorded hours"
         if units is None:
             return {
                 "ok": False,
@@ -1634,6 +1769,7 @@ def quote_payout_from_rate(user_id, payload):
             "ok": True,
             "booking_id": row[0],
             "rate_mode": rate_mode,
+            "distance_source": source if rate_mode == "km" else None,
             "rate": float(rate),
             "units": float(units),
             "amount": float(amount),

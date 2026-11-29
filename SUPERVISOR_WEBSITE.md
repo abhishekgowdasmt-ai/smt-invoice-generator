@@ -12,7 +12,8 @@ Master Prompt 6 documentation for the Shree Maruthi Travels supervisor portal at
 | PostgreSQL Drivers / Vehicles | `#pg-drivers`, `#pg-vehicles` | Owner directories |
 | Corporate clients (companies) | `#companies` | Companies, clients, fleet links |
 | RAC Management | `/admin/dispatch/` | RAC JSON (separate) |
-| ETS | `#tracking` | SQLite simulation (not live GPS) |
+| ETS corporate fleet | `#pg-ets` | PostgreSQL contracts, company fleet, maintenance, and document-expiry board |
+| Live GPS demo | `#tracking` | Legacy/demo map; not the RAC live GPS/payout source |
 | Enquiries / SQLite cabs / drivers | DataSource submenu | Legacy website admin |
 | Invoice print layouts | `/admin/invoices/` | Print/PDF tool (not the finance ledger) |
 
@@ -26,6 +27,7 @@ PostgreSQL operational work lives under **Duties**, **Finance**, **Drivers**, **
 4. Driver accepts / starts / completes in the Flutter app, or supervisor uses the same lifecycle actions.
 5. Supervisor refreshes duties or the home board to see updated statuses.
 6. Finance creates invoices from company work, records payments, manages payouts and expenses.
+7. Public outstation inquiries are stored in the legacy SQLite inquiry register; staff can record an internal manual quote with revision history. The quote endpoint does not send a message or collect payment.
 
 ## Booking and assignment management
 
@@ -94,8 +96,10 @@ PostgreSQL operational work lives under **Duties**, **Finance**, **Drivers**, **
 
 - No WebSocket / push refresh — use Refresh or re-open the tab.
 - ETS map remains a SQLite simulator, not live PostgreSQL GPS.
+- ETS profitability and utilization reconciliation still needs end-to-end coverage.
+- Chrome verified public outstation intake, staff quote entry and saved history after reload against isolated local Flask with mocked delivery.
 - Invoice print layouts are a separate UI from the PostgreSQL finance ledger.
-- Browser acceptance tests are reserved for Master Prompt 10.
+- Populated supervisor GPS, payout and ETS forms still require cross-app testing on the disposable database.
 - No new database migration was required for Prompt 6.
 
 ## Automated tests

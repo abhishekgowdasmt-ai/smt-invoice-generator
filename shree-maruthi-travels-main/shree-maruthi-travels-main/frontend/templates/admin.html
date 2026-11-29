@@ -975,6 +975,28 @@
                 </header>
                 <p id="ets-status" style="color: var(--text-secondary); margin: 0 0 1rem 0;">Loading ETS board...</p>
                 <div id="ets-summary" class="stats-grid" style="grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); margin-bottom: 1.5rem;"></div>
+                <section class="dashboard-table-container" aria-labelledby="ets-month-heading">
+                    <div class="dashboard-table-header">
+                        <h3 id="ets-month-heading">ETS monthly contract accounts</h3>
+                        <label>Month <input type="month" id="ets-month" onchange="loadEtsMonth()"></label>
+                    </div>
+                    <p id="ets-month-status" role="status"></p>
+                    <div id="ets-month-results" style="overflow-x:auto;"></div>
+                    <dialog id="ets-entry-dialog">
+                        <form id="ets-entry-form">
+                            <h3 id="ets-entry-heading"></h3>
+                            <p id="ets-entry-source"></p>
+                            <label>Contract <select name="contract" required></select></label>
+                            <label>Revenue (INR) <input name="revenue" type="number" min="0" max="9999999999.99" step=".01" required></label>
+                            <label>Driver pay (INR) <input name="driver_pay" type="number" min="0" max="9999999999.99" step=".01" required></label>
+                            <label>Allocated amount (INR) <input name="amount" type="number" min="0" step=".01" required></label>
+                            <label>Reason <input name="reason" type="text" maxlength="500" required></label>
+                            <p role="alert" id="ets-entry-error"></p>
+                            <button type="submit" class="btn btn-primary">Save entry</button>
+                            <button type="button" class="btn btn-secondary" onclick="document.getElementById('ets-entry-dialog').close()">Cancel</button>
+                        </form>
+                    </dialog>
+                </section>
                 <div class="dashboard-table-container" style="margin-bottom:1.5rem;">
                     <div class="dashboard-table-header"><h3 style="font-size:1.25rem;">Companies · vehicles & packages</h3></div>
                     <div style="overflow-x:auto;">
@@ -983,11 +1005,12 @@
                                 <tr>
                                     <th>Company</th><th>Vehicles</th><th>Drivers</th>
                                     <th>Active contracts</th><th>Monthly package</th>
-                                    <th>Driver monthly pay</th><th>Trips today</th><th>Fleet</th>
+                                    <th>Driver monthly pay</th><th>Contribution before vehicle costs</th>
+                                    <th>Trips today</th><th>Fleet</th>
                                 </tr>
                             </thead>
                             <tbody id="ets-companies-body">
-                                <tr><td colspan="8" style="text-align:center; color: var(--text-muted);">Loading...</td></tr>
+                                <tr><td colspan="9" style="text-align:center; color: var(--text-muted);">Loading...</td></tr>
                             </tbody>
                         </table>
                     </div>
@@ -1264,6 +1287,7 @@
     </div>
 
     <!-- Script file containing admin logic and auth headers -->
+    <script src="{{ url_for('static', filename='js/ets_month.js') }}"></script>
     <script src="{{ url_for('static', filename='js/admin.js') }}?v=revision8-documents"></script>
 </body>
 </html>

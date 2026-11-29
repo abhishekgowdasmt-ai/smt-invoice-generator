@@ -17,6 +17,25 @@ class AppRoot extends StatelessWidget {
     switch (auth.status) {
       case AuthStatus.unknown:
         return const Scaffold(body: Center(child: CircularProgressIndicator()));
+      case AuthStatus.retryRestore:
+        return Scaffold(
+          body: SafeArea(
+            child: Center(
+              child: Padding(
+                padding: const EdgeInsets.all(24),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(auth.errorMessage ?? 'Could not verify your saved session.'),
+                    const SizedBox(height: 16),
+                    FilledButton(onPressed: auth.restoreSession, child: const Text('Retry sign-in')),
+                    TextButton(onPressed: auth.logout, child: const Text('Sign out')),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        );
       case AuthStatus.signedOut:
         switch (auth.gate) {
           case LoginGate.choose:
