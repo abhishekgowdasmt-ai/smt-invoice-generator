@@ -1,21 +1,25 @@
-<!-- header.html -->
-<header class="jmr-header">
-  <div class="header-container">
-    <a href="/" class="logo">
-      <img src="{{ url_for('static', filename='images/logo.png') }}" alt="SMT Logo" style="height: 44px; width: auto; object-fit: contain;">
-      <div class="logo-text"><h1>Shree Maruthi Travels</h1><p>Your Journey is our priority</p></div>
-    </a>
-    <button class="mobile-menu-btn" id="mobile-menu-btn">☰</button>
-    <nav id="navbar-menu">
-      <ul>
-        <li><a href="/" class="nav-link-page active">Home</a></li>
-        <li><a href="/services" class="nav-link-page">Services</a></li>
-        <li><a href="/fleet" class="nav-link-page">Our Fleet</a></li>
-        <li><a href="/about" class="nav-link-page">About Us</a></li>
-        <li><a href="/#ev-sustainability" class="nav-link-page">EV Mobility</a></li>
-        <li><a href="/contact" class="nav-link-page">Contact</a></li>
-        <li><a href="/admin" class="admin-login-btn" rel="nofollow" title="Admin Portal Login">🔒 Admin</a></li>
-      </ul>
-    </nav>
-  </div>
+<a class="skip-link" href="#main">Skip to content</a>
+<header class="site-header jmr-header">
+    <div class="site-header-inner">
+        <a href="/" class="brand">
+            <img src="{{ url_for('static', filename='images/logo.png') }}" alt="SMT">
+            <div class="brand-text">
+                <strong>Shree Maruthi Travels</strong>
+                <span>Bengaluru employee transport since 2017</span>
+            </div>
+        </a>
+        <button class="mobile-menu-btn" id="mobile-menu-btn" type="button" aria-label="Open menu">☰</button>
+        <nav id="navbar-menu">
+            <ul>
+                <li><a href="/" class="{{ 'is-active' if nav_active == 'home' else '' }}">Home</a></li>
+                <li><a href="/about" class="{{ 'is-active' if nav_active == 'about' else '' }}">About Us</a></li>
+                <li><a href="/services" class="{{ 'is-active' if nav_active == 'services' else '' }}">Services</a></li>
+                <li><a href="/fleet" class="{{ 'is-active' if nav_active == 'fleet' else '' }}">Fleet</a></li>
+                <li><a href="/#sustainability">Sustainability</a></li>
+                <li><a href="/contact" class="{{ 'is-active' if nav_active == 'contact' else '' }}">Contact us</a></li>
+                <li><a href="/#quote" class="nav-cta">Get a Quote</a></li>
+                <li><a href="/admin" class="nav-admin" rel="nofollow">Admin</a></li>
+            </ul>
+        </nav>
+    </div>
 </header>

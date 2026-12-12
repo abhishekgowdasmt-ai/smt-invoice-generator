@@ -1,27 +1,46 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     {% set seo_title = 'Corporate Cab Fleet in Bangalore | Sedan, SUV & EV | SMT' %}
     {% set seo_description = 'See Shree Maruthi Travels fleet options in Bangalore: Dzire sedan, Innova Crysta, executive SUV, and electric vehicles for employee commute and corporate hire.' %}
     {% set seo_path = '/fleet' %}
+    {% set nav_active = 'fleet' %}
     {% include 'seo.html' %}
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}" />
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@200;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/site.css') }}?v=6">
 </head>
-<body>
+<body class="site">
     {% include 'header.html' %}
-    <section class="container" id="fleet-page" style="padding-top: 6rem;">
-        <div class="section-header">
-            <span class="section-subtitle">Choose Your Ride</span>
-            <h2 class="section-title">SMT Corporate Fleet Options</h2>
-            <div style="width: 80px; height: 4px; background: linear-gradient(90deg, var(--accent), var(--primary-light)); margin: 1rem auto; border-radius: 10px;"></div>
-        </div>
-        <!-- Reuse the fleet grid from index.html -->
-        {% include 'fleet_grid.html' %}
-
-        
-    </section>
+    <main id="main">
+        <section class="page-hero">
+            <div class="wrap">
+                <h1>Fleet</h1>
+                <p><a href="/">Home</a> / Fleet</p>
+            </div>
+        </section>
+        <section class="band band-gray">
+            <div class="wrap">
+                <h2 class="section-title center">A vehicle for the duty</h2>
+                <p class="lede">Each card is a model in the SMT register, with the number of cabs owned.</p>
+                <div class="slide-box" data-slide-box data-per="3">
+                    <button class="slide-nav prev" type="button" aria-label="Previous cabs">‹</button>
+                    <div class="slide-window">
+                        {% include 'fleet_grid.html' %}
+                    </div>
+                    <button class="slide-nav next" type="button" aria-label="Next cabs">›</button>
+                </div>
+            </div>
+        </section>
+        <section class="cta">
+            <h2>Choose the vehicle, then send the route</h2>
+            <p>Choosing a car opens the quote form on the home page with that vehicle noted.</p>
+            <a class="btn-green" href="/#quote">Get a quote</a>
+        </section>
+    </main>
     {% include 'footer.html' %}
 </body>
 </html>

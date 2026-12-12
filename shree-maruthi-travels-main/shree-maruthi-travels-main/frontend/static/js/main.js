@@ -7,6 +7,7 @@ function switchBookingTab(serviceType) {
     tabs.forEach(tab => {
         const tabEl = document.getElementById(`tab-${tab}`);
         const btnEl = document.querySelector(`.pills-row button[onclick*="${tab}"]`);
+        if (!tabEl) return;
         
         if (tab === serviceType) {
             tabEl.classList.add('active');
@@ -49,37 +50,244 @@ function setAirportLocationLabel(type) {
 
 // --- FLEET SELECTION CONNECTIVITY ---
 function selectFleetVehicle(vehicleName) {
-    // Scroll to booking sections
     const isBus = vehicleName.includes('Bus') || vehicleName.includes('Urbania') || vehicleName.includes('TT');
-    
+    const targetId = isBus ? 'corporate-ets' : 'other-services';
+    const formEl = document.getElementById(targetId);
+
+    if (!formEl) {
+        window.location.href = '/?vehicle=' + encodeURIComponent(vehicleName) + '#' + targetId;
+        return;
+    }
+
+    if (isBus) openQuote('ets');
+    else openQuote('outstation');
+    formEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+
     if (isBus) {
-        // Switch focus to Corporate ETS
-        const formEl = document.getElementById('corporate-ets');
-        if (formEl) formEl.scrollIntoView({ behavior: 'smooth' });
-        
-        document.getElementById('ets-details').value = `Selected Fleet Vehicle: ${vehicleName}\nPreferred Route: `;
+        const details = document.getElementById('ets-details');
+        if (details) details.value = `Selected Fleet Vehicle: ${vehicleName}\nPreferred Route: `;
         setTimeout(() => {
             const countInput = document.getElementById('ets-commuters');
             if (countInput) countInput.focus();
         }, 500);
-    } else {
-        // Switch focus to Other Services -> Outstation
-        const formEl = document.getElementById('other-services');
-        if (formEl) formEl.scrollIntoView({ behavior: 'smooth' });
-        
-        switchBookingTab('outstation');
-        // Pre-fill Outstation drop or details
-        const detailsField = `Selected Vehicle: ${vehicleName}`;
-        // Set some dummy target or just focus pickup
-        setTimeout(() => {
-            const pickInput = document.getElementById('out-pickup');
-            if (pickInput) {
-                pickInput.focus();
-                // Add a placeholder notification in details or memory
-                console.log(detailsField);
-            }
-        }, 500);
+        return;
     }
+
+    switchBookingTab('outstation');
+    const notes = document.getElementById('out-notes');
+    if (notes && !notes.value.trim()) notes.value = `Preferred vehicle: ${vehicleName}`;
+    const vehicleSelect = document.getElementById('out-vehicle');
+    if (vehicleSelect) {
+        const wantsSuv = /suv|innova|crysta/i.test(vehicleName);
+        vehicleSelect.value = wantsSuv ? 'SUV / MUV' : 'Sedan';
+    }
+    setTimeout(() => {
+        const pickInput = document.getElementById('out-pickup');
+        if (pickInput) pickInput.focus();
+    }, 500);
+}
+
+function openQuote(kind) {
+    const quote = document.getElementById('quote');
+    if (!quote) return false;
+    const retail = kind && kind !== 'ets';
+    quote.classList.add('is-open');
+    quote.dataset.open = retail ? 'retail' : 'ets';
+    quote.querySelectorAll('[data-quote]').forEach((btn) => {
+        const key = btn.getAttribute('data-quote');
+        btn.classList.toggle('is-active', retail ? key === kind : key === 'ets');
+    });
+    if (retail) switchBookingTab(kind);
+    return true;
+}
+
+function initMetrics() {
+    document.querySelectorAll('.metrics').forEach((root) => {
+        const cards = [...root.querySelectorAll('[data-count]')];
+        if (!cards.length) return;
+        let played = false;
+        const play = () => {
+            if (played) return;
+            played = true;
+            root.classList.add('is-in');
+            cards.forEach((card) => {
+                const el = card.querySelector('.metric-num');
+                const target = Number(card.dataset.count) || 0;
+                const speed = 1500;
+                const step = 100;
+                const loops = Math.max(1, Math.ceil(speed / step));
+                const increment = target / loops;
+                let value = 0;
+                let n = 0;
+                const timer = window.setInterval(() => {
+                    n += 1;
+                    value += increment;
+                    if (n >= loops) {
+                        el.textContent = String(target);
+                        window.clearInterval(timer);
+                    } else {
+                        el.textContent = String(Math.round(value));
+                    }
+                }, step);
+            });
+        };
+        if (!('IntersectionObserver' in window)) {
+            play();
+            return;
+        }
+        const observer = new IntersectionObserver((entries) => {
+            if (entries.some((entry) => entry.isIntersecting)) {
+                play();
+                observer.disconnect();
+            }
+        }, { threshold: 0.35 });
+        observer.observe(root);
+    });
+}
+
+function initJourney() {
+    document.querySelectorAll('[data-journey]').forEach((root) => {
+        const slides = [...root.querySelectorAll('.journey-slide')];
+        const buttons = [...root.querySelectorAll('.journey-steps button')];
+        if (slides.length < 2) return;
+        let index = 0;
+        let timer = null;
+        const go = (next) => {
+            index = (next + slides.length) % slides.length;
+            slides.forEach((slide, i) => slide.classList.toggle('is-active', i === index));
+            buttons.forEach((button, i) => button.classList.toggle('is-active', i === index));
+        };
+        const start = () => {
+            window.clearInterval(timer);
+            timer = window.setInterval(() => go(index + 1), 4000);
+        };
+        buttons.forEach((button, i) => {
+            button.addEventListener('click', () => { go(i); start(); });
+        });
+        root.addEventListener('mouseenter', () => window.clearInterval(timer));
+        root.addEventListener('mouseleave', start);
+        start();
+    });
+}
+
+function initHeroSlider() {
+    const track = document.getElementById('hero-track');
+    const slides = track ? [...track.children] : [];
+    if (slides.length < 2) return;
+    let index = 0;
+    let timer = null;
+    let leavingTimer = null;
+    slides[0].classList.add('is-active');
+    const go = (next) => {
+        const count = slides.length;
+        const previous = index;
+        index = (next + count) % count;
+        if (previous === index) return;
+        const outgoing = slides[previous];
+        outgoing.classList.remove('is-active');
+        outgoing.classList.add('is-leaving');
+        slides[index].classList.add('is-active');
+        window.clearTimeout(leavingTimer);
+        leavingTimer = window.setTimeout(() => outgoing.classList.remove('is-leaving'), 320);
+    };
+    const start = () => {
+        window.clearInterval(timer);
+        timer = window.setInterval(() => go(index + 1), 6000);
+    };
+    const prev = document.getElementById('hero-prev');
+    const next = document.getElementById('hero-next');
+    if (prev) prev.addEventListener('click', () => { go(index - 1); start(); });
+    if (next) next.addEventListener('click', () => { go(index + 1); start(); });
+    start();
+}
+
+function initSlideBoxes() {
+    document.querySelectorAll('[data-slide-box]').forEach((box) => {
+        const track = box.querySelector('.slide-track');
+        const windowEl = box.querySelector('.slide-window');
+        if (!track || !windowEl) return;
+        const originals = [...track.children];
+        if (originals.length < 2) return;
+        originals.forEach((node) => track.appendChild(node.cloneNode(true)));
+        let index = 0;
+        let step = 0;
+        const measure = () => {
+            const per = window.innerWidth < 720 ? 1 : (window.innerWidth < 1100 ? 2 : Number(box.dataset.per || 3));
+            const gap = 20;
+            const card = (windowEl.clientWidth - gap * (per - 1)) / per;
+            [...track.children].forEach((child) => {
+                child.style.flex = `0 0 ${card}px`;
+            });
+            step = card + gap;
+        };
+        const go = (next, animate) => {
+            const count = originals.length;
+            if (next < 0) next = count - 1;
+            track.style.transition = animate === false ? 'none' : 'transform 0.32s ease-out';
+            index = next;
+            track.style.transform = `translateX(${-index * step}px)`;
+            if (index >= count) {
+                window.setTimeout(() => {
+                    track.style.transition = 'none';
+                    index = 0;
+                    track.style.transform = 'translateX(0px)';
+                }, 340);
+            }
+        };
+        measure();
+        go(0, false);
+        box.querySelector('.slide-next')?.addEventListener('click', () => go(index + 1));
+        box.querySelector('.slide-prev')?.addEventListener('click', () => go(index <= 0 ? originals.length - 1 : index - 1));
+        let timer = window.setInterval(() => go(index + 1), 6000);
+        box.addEventListener('mouseenter', () => window.clearInterval(timer));
+        box.addEventListener('mouseleave', () => {
+            timer = window.setInterval(() => go(index + 1), 6000);
+        });
+        window.addEventListener('resize', () => { measure(); go(index, false); });
+        let startX = 0;
+        let dragging = false;
+        windowEl.addEventListener('pointerdown', (event) => {
+            if (event.target.closest('button, a')) return;
+            dragging = true;
+            startX = event.clientX;
+        });
+        windowEl.addEventListener('pointerup', (event) => {
+            if (!dragging) return;
+            dragging = false;
+            const delta = event.clientX - startX;
+            if (delta < -40) go(index + 1);
+            else if (delta > 40) go(index <= 0 ? originals.length - 1 : index - 1);
+        });
+    });
+}
+
+function initQuoteBar() {
+    document.querySelectorAll('[data-quote]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+            openQuote(btn.getAttribute('data-quote'));
+        });
+    });
+}
+
+function initEsgTabs() {
+    const tabs = document.querySelectorAll('[data-esg-tab]');
+    if (!tabs.length) return;
+    tabs.forEach((tab) => {
+        tab.addEventListener('click', () => {
+            const name = tab.getAttribute('data-esg-tab');
+            tabs.forEach((item) => item.classList.toggle('is-active', item === tab));
+            document.querySelectorAll('[data-esg-panel]').forEach((panel) => {
+                panel.classList.toggle('is-active', panel.getAttribute('data-esg-panel') === name);
+            });
+        });
+    });
+}
+
+function applyVehicleFromQuery() {
+    const params = new URLSearchParams(window.location.search);
+    const vehicle = params.get('vehicle');
+    if (!vehicle) return;
+    selectFleetVehicle(vehicle);
 }
 
 // --- FORM API SUBMISSIONS ---
@@ -231,6 +439,19 @@ Trip Notes: ${notes || 'N/A'}`
             });
         });
     }
+
+    initHeroSlider();
+    initSlideBoxes();
+    initMetrics();
+    initJourney();
+    initQuoteBar();
+    initEsgTabs();
+    applyVehicleFromQuery();
+
+    window.addEventListener('scroll', () => {
+        const header = document.querySelector('.site-header');
+        if (header) header.classList.toggle('is-compact', window.scrollY > 40);
+    });
 
     // Laptop & Mobile View Preview Toggle Logic
     const btnLaptop = document.getElementById('btn-laptop-view');

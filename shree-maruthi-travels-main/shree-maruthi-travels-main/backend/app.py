@@ -2414,6 +2414,50 @@ def init_db():
 # Ensure DB exists
 init_db()
 
+FLEET_IMAGES = {
+    'Maruti Suzuki Dzire': 'images/dzire_sedan.png',
+    'Toyota Innova Crysta': 'images/innova_crysta.png',
+    'Tata Tigor EV': 'images/tigor_ev.png',
+    'BYD e6 EV': 'images/premium_sedan.png',
+    'Force Urbania TT': 'images/urbania_tt.png',
+}
+
+
+def owned_fleet():
+    """Cab counts from the cabs register, grouped by the model SMT owns."""
+    conn = get_db_connection()
+    try:
+        rows = conn.execute(
+            '''
+            SELECT model, capacity, fuel_type, status, COUNT(*) AS owned
+            FROM cabs
+            GROUP BY model, capacity, fuel_type, status
+            ORDER BY model
+            '''
+        ).fetchall()
+    finally:
+        conn.close()
+    cards = []
+    for row in rows:
+        cards.append({
+            'model': row['model'],
+            'capacity': row['capacity'],
+            'fuel_type': row['fuel_type'],
+            'status': row['status'],
+            'owned': row['owned'],
+            'image': FLEET_IMAGES.get(row['model'], 'images/dzire_sedan.png'),
+        })
+    return cards
+
+
+@app.context_processor
+def inject_fleet_cards():
+    try:
+        cards = owned_fleet()
+    except Exception:
+        cards = []
+    return {'fleet_cards': cards}
+
 
 @app.route('/')
 def home():

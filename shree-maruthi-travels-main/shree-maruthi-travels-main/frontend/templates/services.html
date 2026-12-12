@@ -1,51 +1,89 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     {% set seo_title = 'Corporate ETS, Airport Cab & Outstation Taxi Bangalore | SMT' %}
     {% set seo_description = 'Employee transportation, airport transfers, outstation cabs, and EV fleet hire in Bangalore from Shree Maruthi Travels. Dedicated corporate routes and 24x7 dispatch.' %}
     {% set seo_path = '/services' %}
+    {% set nav_active = 'services' %}
     {% include 'seo.html' %}
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}" />
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@200;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/site.css') }}?v=6">
 </head>
-<body>
+<body class="site">
     {% include 'header.html' %}
-    <main class="container" style="padding: 4rem 0;">
-        <section class="services-section" style="text-align: center;">
-            <h1 class="section-title" style="font-size: 2.5rem; color: var(--primary); margin-bottom: 1rem;">Our Services</h1>
-            <p class="section-subtitle" style="font-size: 1.1rem; color: var(--text-secondary); max-width: 800px; margin: 0 auto;">
-                We provide end‑to‑end employee transportation solutions for corporate clients, plus a range of outstation, airport, and event transport services.
-            </p>
-            <div class="services-grid" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 2rem; margin-top: 2.5rem;">
-                <div class="service-card" style="background: var(--bg-surface); padding: 1.5rem; border-radius: 12px; box-shadow: var(--glow-shadow); transition: var(--transition-fast);">
-                    <h3 style="color: var(--primary); margin-bottom: 0.5rem;">Corporate ETS</h3>
-                    <p style="color: var(--text-muted);">Dedicated shuttle fleets, real‑time tracking, and driver management for your employees.</p>
-                </div>
-                <div class="service-card" style="background: var(--bg-surface); padding: 1.5rem; border-radius: 12px; box-shadow: var(--glow-shadow); transition: var(--transition-fast);">
-                    <h3 style="color: var(--primary); margin-bottom: 0.5rem;">Outstation & Rentals</h3>
-                    <p style="color: var(--text-muted);">Flexible one‑way rides, hourly rentals, and long‑distance travel for staff and guests.</p>
-                </div>
-                <div class="service-card" style="background: var(--bg-surface); padding: 1.5rem; border-radius: 12px; box-shadow: var(--glow-shadow); transition: var(--transition-fast);">
-                    <h3 style="color: var(--primary); margin-bottom: 0.5rem;">Airport Transfers</h3>
-                    <p style="color: var(--text-muted);">Timely pickups & drop‑offs synchronized with flight schedules.</p>
-                </div>
-                <div class="service-card" style="background: var(--bg-surface); padding: 1.5rem; border-radius: 12px; box-shadow: var(--glow-shadow); transition: var(--transition-fast);">
-                    <h3 style="color: var(--primary); margin-bottom: 0.5rem;">EV Fleet Solutions</h3>
-                    <p style="color: var(--text-muted);">Zero‑emission electric vehicles with live SOC & range monitoring.</p>
+    <main id="main">
+        <section class="page-hero">
+            <div class="wrap">
+                <h1>Services</h1>
+                <p><a href="/">Home</a> / Services</p>
+            </div>
+        </section>
+        <section class="band band-gray">
+            <div class="wrap">
+                <h2 class="section-title center">How companies use SMT</h2>
+                <p class="lede">Employee transportation across Whitefield, Electronic City, Manyata Tech Park, Outer Ring Road, Hebbal, and Koramangala, plus Kempegowda airport and outstation trips.</p>
+                <div class="service-grid">
+                    <article class="service-card">
+                        <img src="{{ url_for('static', filename='images/commuter_bus.png') }}" alt="Employee shuttle">
+                        <div>
+                            <h3>Employee transportation</h3>
+                            <p>Dedicated shuttles, shift pickups, and a desk that tracks the route. Billing stays on the company account.</p>
+                            <a class="more" href="/#quote">Get a quote</a>
+                        </div>
+                    </article>
+                    <article class="service-card">
+                        <img src="{{ url_for('static', filename='images/dzire_sedan.png') }}" alt="Airport transfer">
+                        <div>
+                            <h3>Airport transfers</h3>
+                            <p>Terminal 1 and Terminal 2 pickups and drops, matched to the flight rather than to office hours.</p>
+                            <a class="more" href="/#quote">Get a quote</a>
+                        </div>
+                    </article>
+                    <article class="service-card">
+                        <img src="{{ url_for('static', filename='images/innova_crysta.png') }}" alt="Outstation travel">
+                        <div>
+                            <h3>Outstation and rentals</h3>
+                            <p>Round trips, one-way cars, and hourly packages for staff and guests leaving the city.</p>
+                            <a class="more" href="/#quote">Get a quote</a>
+                        </div>
+                    </article>
+                    <article class="service-card">
+                        <img src="{{ url_for('static', filename='images/tigor_ev.png') }}" alt="Electric fleet">
+                        <div>
+                            <h3>EV fleet</h3>
+                            <p>Zero-emission sedans for companies that want a cleaner daily commute without changing the pickup list.</p>
+                            <a class="more" href="/#sustainability">Electric fleet</a>
+                        </div>
+                    </article>
+                    <article class="service-card">
+                        <img src="{{ url_for('static', filename='images/executive_suv.png') }}" alt="Guest travel">
+                        <div>
+                            <h3>Guest and event movement</h3>
+                            <p>Innova Crysta and SUVs when visitors, leadership, or an off-site meeting needs a separate car.</p>
+                            <a class="more" href="/fleet">See the fleet</a>
+                        </div>
+                    </article>
+                    <article class="service-card">
+                        <img src="{{ url_for('static', filename='images/premium_sedan.png') }}" alt="Contract cars">
+                        <div>
+                            <h3>Longer contracts</h3>
+                            <p>The same vehicles on the same shifts, with one monthly conversation instead of a booking every night.</p>
+                            <a class="more" href="/contact">Talk to the desk</a>
+                        </div>
+                    </article>
                 </div>
             </div>
-            <a href="/contact" class="jmr-book-btn" style="margin-top: 2rem; display: inline-block;">📝 Get a Quote</a>
         </section>
-        <section style="text-align: left; max-width: 860px; margin: 3.5rem auto 0; color: var(--text-secondary); line-height: 1.75;">
-            <h2 style="color: var(--primary); font-size: 1.5rem; margin-bottom: 0.75rem;">Employee transportation across Bangalore</h2>
-            <p>
-                Shree Maruthi Travels runs daily corporate cabs and shuttles for offices in Whitefield, Electronic City, Manyata Tech Park, Outer Ring Road, Hebbal, and Koramangala. We also cover Kempegowda International Airport pickups and outstation trips from Bengaluru.
-            </p>
-        </section>
+        <section class="cta">
+            <h2>Send the routes and the shift times</h2>
+            <p>The desk will reply with a vehicle plan. Corporate contracts and one-off cars both start from the quote form.</p>
+            <a class="btn-green" href="/#quote">Get a quote</a>
         </section>
     </main>
     {% include 'footer.html' %}
-    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
 </body>
 </html>
