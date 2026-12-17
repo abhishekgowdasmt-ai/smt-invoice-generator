@@ -1,71 +1,18 @@
-<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 2rem;">
-    <!-- Vehicle 1: Dzire -->
-    <div class="booking-panel-card fleet-card" style="padding: 1.5rem; border: 1px solid var(--border-color); border-radius: 12px; background: #ffffff;">
-        <div style="height: 150px; overflow: hidden; border-radius: 8px; margin-bottom: 1rem; background: var(--bg-surface-elevated); display: flex; align-items: center; justify-content: center;">
-            <img src="{{ url_for('static', filename='images/dzire_sedan.png') }}" alt="Maruti Dzire" style="width: 100%; height: 100%; object-fit: contain;">
+<div class="fleet-grid slide-track">
+    {% for card in fleet_cards %}
+    <article class="fleet-card">
+        <img src="{{ url_for('static', filename=card.image) }}" alt="{{ card.model }}">
+        <div>
+            <p class="cab-count">{{ card.owned }} cab{% if card.owned != 1 %}s{% endif %}</p>
+            <h3>{{ card.model }}</h3>
+            <p>{{ card.capacity }} seats · {{ card.fuel_type }}{% if card.status != 'Active' %} · {{ card.status }}{% endif %}</p>
+            <div class="fleet-meta">
+                <span>Owned</span>
+                <button class="more" type="button" onclick="selectFleetVehicle('{{ card.model }}')">Choose</button>
+            </div>
         </div>
-        <h4 style="color: var(--primary); font-size: 1.25rem;">Maruti Suzuki Dzire</h4>
-        <p style="color: var(--text-secondary); font-size: 0.85rem; margin-top: 0.25rem;">Premium Sedan • Capacity: 4 Passengers</p>
-        <p style="color: var(--text-muted); font-size: 0.8rem; margin-top: 0.5rem; line-height: 1.4;">Reliable corporate workhorse for executives and daily commute route setups.</p>
-        <div style="margin-top: 1.5rem; display: flex; justify-content: space-between; align-items: center; border-top: 1px solid var(--border-color); padding-top: 1rem;">
-            <span style="font-size: 0.8rem; font-weight: 700; color: var(--accent-dark);">24/7 GPS TRACKED</span>
-            <button class="jmr-book-btn" onclick="selectFleetVehicle('Maruti Suzuki Dzire')">Choose</button>
-        </div>
-    </div>
-
-    <!-- Vehicle 2: Innova Crysta -->
-    <div class="booking-panel-card fleet-card" style="padding: 1.5rem; border: 1px solid var(--border-color); border-radius: 12px; background: #ffffff;">
-        <div style="height: 150px; overflow: hidden; border-radius: 8px; margin-bottom: 1rem; background: var(--bg-surface-elevated); display: flex; align-items: center; justify-content: center;">
-            <img src="{{ url_for('static', filename='images/innova_crysta.png') }}" alt="Innova Crysta" style="width: 100%; height: 100%; object-fit: contain;">
-        </div>
-        <h4 style="color: var(--primary); font-size: 1.25rem;">Toyota Innova Crysta</h4>
-        <p style="color: var(--text-secondary); font-size: 0.85rem; margin-top: 0.25rem;">Executive MPV • Capacity: 6-7 Passengers</p>
-        <p style="color: var(--text-muted); font-size: 0.8rem; margin-top: 0.5rem; line-height: 1.4;">Spacious luxury travel for delegates, outstation trips, or airport pickups.</p>
-        <div style="margin-top: 1.5rem; display: flex; justify-content: space-between; align-items: center; border-top: 1px solid var(--border-color); padding-top: 1rem;">
-            <span style="font-size: 0.8rem; font-weight: 700; color: var(--accent-dark);">PREMIUM LUXURY</span>
-            <button class="jmr-book-btn" onclick="selectFleetVehicle('Toyota Innova Crysta')">Choose</button>
-        </div>
-    </div>
-
-    <!-- Vehicle 3: Executive SUV -->
-    <div class="booking-panel-card fleet-card" style="padding: 1.5rem; border: 1px solid var(--border-color); border-radius: 12px; background: #ffffff;">
-        <div style="height: 150px; overflow: hidden; border-radius: 8px; margin-bottom: 1rem; background: var(--bg-surface-elevated); display: flex; align-items: center; justify-content: center;">
-            <img src="{{ url_for('static', filename='images/executive_suv.png') }}" alt="Executive SUV" style="width: 100%; height: 100%; object-fit: contain;">
-        </div>
-        <h4 style="color: var(--primary); font-size: 1.25rem;">Executive SUV</h4>
-        <p style="color: var(--text-secondary); font-size: 0.85rem; margin-top: 0.25rem;">Premium SUV • Capacity: 6 Passengers</p>
-        <p style="color: var(--text-muted); font-size: 0.8rem; margin-top: 0.5rem; line-height: 1.4;">Comfortable SUV option for client visits, airport runs, and small team travel.</p>
-        <div style="margin-top: 1.5rem; display: flex; justify-content: space-between; align-items: center; border-top: 1px solid var(--border-color); padding-top: 1rem;">
-            <span style="font-size: 0.8rem; font-weight: 700; color: var(--accent-dark);">CLIENT READY</span>
-            <button class="jmr-book-btn" onclick="selectFleetVehicle('Executive SUV')">Choose</button>
-        </div>
-    </div>
-
-    <!-- Vehicle 4: Tata Tigor EV -->
-    <div class="booking-panel-card fleet-card" style="padding: 1.5rem; border: 1px solid var(--border-color); border-radius: 12px; background: #ffffff;">
-        <div style="height: 150px; overflow: hidden; border-radius: 8px; margin-bottom: 1rem; background: var(--bg-surface-elevated); display: flex; align-items: center; justify-content: center;">
-            <img src="{{ url_for('static', filename='images/tigor_ev.png') }}" alt="Tata Tigor EV" style="width: 100%; height: 100%; object-fit: contain;">
-        </div>
-        <h4 style="color: var(--primary); font-size: 1.25rem;">Tata Tigor EV</h4>
-        <p style="color: var(--text-secondary); font-size: 0.85rem; margin-top: 0.25rem;">Sustainable Electric Sedan • Capacity: 4 Passengers</p>
-        <p style="color: var(--text-muted); font-size: 0.8rem; margin-top: 0.5rem; line-height: 1.4;">Zero emission corporate travel option for companies looking to optimize carbon footprint.</p>
-        <div style="margin-top: 1.5rem; display: flex; justify-content: space-between; align-items: center; border-top: 1px solid var(--border-color); padding-top: 1rem;">
-            <span style="font-size: 0.8rem; font-weight: 700; color: var(--primary-light);">ZERO EMISSION</span>
-            <button class="jmr-book-btn" onclick="selectFleetVehicle('Tata Tigor EV')">Choose</button>
-        </div>
-    </div>
-
-    <!-- Vehicle 5: Premium Sedan -->
-    <div class="booking-panel-card fleet-card" style="padding: 1.5rem; border: 1px solid var(--border-color); border-radius: 12px; background: #ffffff;">
-        <div style="height: 150px; overflow: hidden; border-radius: 8px; margin-bottom: 1rem; background: var(--bg-surface-elevated); display: flex; align-items: center; justify-content: center;">
-            <img src="{{ url_for('static', filename='images/premium_sedan.png') }}" alt="Premium Sedan" style="width: 100%; height: 100%; object-fit: contain;">
-        </div>
-        <h4 style="color: var(--primary); font-size: 1.25rem;">Premium Sedan</h4>
-        <p style="color: var(--text-secondary); font-size: 0.85rem; margin-top: 0.25rem;">Executive Sedan • Capacity: 4 Passengers</p>
-        <p style="color: var(--text-muted); font-size: 0.8rem; margin-top: 0.5rem; line-height: 1.4;">Polished sedan for leadership travel and guest airport transfers.</p>
-        <div style="margin-top: 1.5rem; display: flex; justify-content: space-between; align-items: center; border-top: 1px solid var(--border-color); padding-top: 1rem;">
-            <span style="font-size: 0.8rem; font-weight: 700; color: var(--accent-dark);">EXECUTIVE</span>
-            <button class="jmr-book-btn" onclick="selectFleetVehicle('Premium Sedan')">Choose</button>
-        </div>
-    </div>
+    </article>
+    {% else %}
+    <p>No cabs are registered yet.</p>
+    {% endfor %}
 </div>

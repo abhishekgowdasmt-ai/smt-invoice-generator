@@ -6,42 +6,66 @@
     {% set seo_title = 'About Shree Maruthi Travels | ETS Operator in Bangalore since 2017' %}
     {% set seo_description = 'Shree Maruthi Travels is a Bangalore employee transportation operator founded in 2017. GPS-tracked fleet, verified drivers, and corporate ETS for MNCs.' %}
     {% set seo_path = '/about' %}
+    {% set nav_active = 'about' %}
     {% include 'seo.html' %}
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@200;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/site.css') }}?v=6">
 </head>
-<body>
-    <!-- Include the same navbar as index.html -->
+<body class="site">
     {% include 'header.html' %}
-    <section class="container" id="about-page" style="padding-top: 6rem;">
-        <div class="section-header">
-            <span class="section-subtitle">Who We Are</span>
-            <h2 class="section-title">Shree Maruthi Travels</h2>
-            <div style="width: 80px; height: 4px; background: linear-gradient(90deg, var(--accent), var(--primary-light)); margin: 1rem auto; border-radius: 10px;"></div>
-        </div>
-        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 4rem; align-items: center;">
-            <div>
-                <h3 style="font-size: 2rem; color: var(--primary); margin-bottom: 1.5rem;">Safety, Punctuality & Comfort Since 2017</h3>
-                <p style="color: var(--text-secondary); margin-bottom: 1.25rem; font-size: 1rem; line-height: 1.8;">
-                    Founded with a vision to provide corporate Bangalore with reliable, premium employee transit, SMT has grown into a leading ETS operator. We focus on <strong>Proactive Operations</strong>—solving commute bottlenecks before they occur.
-                </p>
-                <p style="color: var(--text-secondary); margin-bottom: 1.5rem; font-size: 1rem; line-height: 1.8;">
-                    All SMT vehicles undergo rigorous safety checks and are fitted with active GPS telemetry tracking, first-aid safety packages, and stereos for employee comfort.
-                </p>
-                <div style="border-left: 4px solid var(--accent); padding-left: 1.5rem; margin: 2rem 0;">
-                    <p style="font-style: italic; color: var(--text-primary); font-weight: 500;">
-                        "We believe in Prevention over Cure. Strict safety guidelines, active route optimization, and dedicated verified chauffeurs make SMT the ideal transit partner for MNCs."
-                    </p>
-                    <p style="margin-top: 0.5rem; font-size: 0.85rem; font-weight: 700; color: var(--accent-dark); text-transform: uppercase;">
-                        — Mr. Byre Gowda, Proprietor
-                    </p>
+    <main id="main">
+        <section class="page-hero">
+            <div class="wrap">
+                <h1>About us</h1>
+                <p><a href="/">Home</a> / About</p>
+            </div>
+        </section>
+        <section class="band">
+            <div class="wrap split">
+                <div>
+                    <h2 class="section-title">Safety, punctuality, and a desk that answers</h2>
+                    <p>Founded in 2017, Shree Maruthi Travels runs corporate employee transport in Bengaluru. The work is proactive: routes are planned before the shift, vehicles are checked, and the same desk stays on the phone through the night.</p>
+                    <p>Vehicles on authorised duties carry GPS. Drivers are background-checked before they take a duty. The proprietor, Mr. Byre Gowda, still sits behind the phone line.</p>
+                    <blockquote class="quote-block">
+                        <p>"We believe in prevention over cure. Strict safety guidelines, active route checks, and dedicated verified chauffeurs make SMT the transit partner for campus commutes."</p>
+                        <p><strong>Mr. Byre Gowda, Proprietor</strong></p>
+                    </blockquote>
+                </div>
+                <img src="{{ url_for('static', filename='images/innova_crysta.png') }}" alt="SMT executive fleet">
+            </div>
+        </section>
+        <section class="band band-gray">
+            <div class="wrap">
+                <div class="pillar-grid">
+                    <article class="pillar">
+                        <h3>About</h3>
+                        <p>One Bengaluru operator. Employee shuttles, airport cars, outstation trips, and electric sedans from the Gubbalala office.</p>
+                    </article>
+                    <article class="pillar">
+                        <h3>Vision</h3>
+                        <p>A commute a company can plan around: the car is where the roster says, and someone answers when it is not.</p>
+                    </article>
+                    <article class="pillar">
+                        <h3>Mission</h3>
+                        <p>Meet the shift on time, keep the fleet checked, and keep the monthly cost readable for the transport lead.</p>
+                    </article>
+                    <article class="pillar">
+                        <h3>Values</h3>
+                        <p>Punctuality, verified chauffeurs, route checks, and a desk that picks up.</p>
+                    </article>
                 </div>
             </div>
-            <div>
-                <img src="{{ url_for('static', filename='images/about_us.jpg') }}" alt="About SMT" style="width:100%; border-radius:12px; box-shadow: var(--glow-shadow);">
-            </div>
-        </div>
-    </section>
-    <!-- Footer reuse -->
+        </section>
+        {% include 'proof.html' %}
+        <section class="cta">
+            <h2>Talk to the office</h2>
+            <p>No. 374C, 1st Floor, 4th Cross, 9th Main, 1st Stage, Gubbalala, Bengaluru 560061.</p>
+            <a class="btn-green" href="/contact">Contact us</a>
+            <a class="btn-line" href="tel:+919611975999">+91 96119 75999</a>
+        </section>
+    </main>
     {% include 'footer.html' %}
 </body>
 </html>

@@ -6,498 +6,513 @@
     {% set seo_title = 'Shree Maruthi Travels | Corporate Cab & Employee Transportation Bangalore' %}
     {% set seo_description = 'Shree Maruthi Travels (SMT) runs corporate employee transportation, airport cabs, outstation rentals, and EV fleet services in Bangalore. 24x7 support since 2017.' %}
     {% set seo_path = '/' %}
+    {% set nav_active = 'home' %}
     {% include 'seo.html' %}
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}">
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/home.css') }}">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@200;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/site.css') }}?v=6">
 </head>
-<body class="home">
-    <header class="site-nav">
-        <a href="/" class="logo">
-            <img src="{{ url_for('static', filename='images/logo.png') }}" alt="SMT Logo">
-            <div class="logo-text">
-                <h1>Shree Maruthi Travels</h1>
-                <p>Bengaluru employee transport since 2017</p>
+<body class="site">
+    {% include 'header.html' %}
+    <main id="main">
+        <section class="hero" id="home" aria-label="Shree Maruthi Travels">
+            <div class="hero-track" id="hero-track">
+                <div class="hero-slide" style="background-image: url('{{ url_for('static', filename='images/commuter_bus.png') }}')"></div>
+                <div class="hero-slide" style="background-image: url('{{ url_for('static', filename='images/innova_crysta.png') }}')"></div>
+                <div class="hero-slide" style="background-image: url('{{ url_for('static', filename='images/dzire_sedan.png') }}')"></div>
+                <div class="hero-slide" style="background-image: url('{{ url_for('static', filename='images/tigor_ev.png') }}')"></div>
+                <div class="hero-slide" style="background-image: url('{{ url_for('static', filename='images/urbania_tt.png') }}')"></div>
             </div>
-        </a>
-        <button class="mobile-menu-btn" id="mobile-menu-btn" type="button" aria-label="Open menu">Menu</button>
-        <nav id="navbar-menu">
-            <ul>
-                <li><a href="/" class="nav-link-page active">Home</a></li>
-                <li><a href="/services" class="nav-link-page">Services</a></li>
-                <li><a href="/fleet" class="nav-link-page">Fleet</a></li>
-                <li><a href="/about" class="nav-link-page">About</a></li>
-                <li><a href="/#ev-sustainability" class="nav-link-page">Electric</a></li>
-                <li><a href="/contact" class="nav-link-page">Contact</a></li>
-                <li><a href="tel:+919611975999" class="nav-phone">+91 96119 75999</a></li>
-                <li><a href="/contact" class="nav-quote">Get a quote</a></li>
-                <li><a href="/admin" class="admin-login-btn" rel="nofollow" id="admin-portal-link">Admin</a></li>
-            </ul>
-        </nav>
-    </header>
-
-    <section class="hero" id="home">
-        <div class="hero-copy-block">
-            <p class="eyebrow">Corporate mobility, Bengaluru</p>
-            <h2>Staff transport that arrives on time.</h2>
-            <p class="hero-copy">Employee cabs, airport transfers, and outstation cars for Bengaluru offices — Innova Crysta, Dzire, and tracked dispatch around the clock.</p>
-            <div class="hero-actions">
-                <a class="btn-solid" href="#corporate-ets">Plan a shuttle</a>
-                <a class="btn-ghost" href="/services">See services</a>
+            <div class="hero-shade"></div>
+            <div class="hero-copy">
+                <p class="hero-kicker">Shree Maruthi Travels</p>
+                <h1>
+                    <span>Staff transport</span>
+                    <span>that arrives</span>
+                    <span>on time</span>
+                </h1>
+                <div class="hero-rule"></div>
             </div>
-            <div class="stat-row">
-                <div class="stat"><strong>2017</strong><span>Operating since</span></div>
-                <div class="stat"><strong>24/7</strong><span>Dispatch desk</span></div>
-                <div class="stat"><strong>EV</strong><span>Sedans in the fleet</span></div>
-            </div>
-        </div>
-        <div class="hero-visual">
-            <figure class="hero-panel hero-panel-primary">
-                <img src="{{ url_for('static', filename='images/innova_crysta.png') }}" alt="Toyota Innova Crysta corporate cab">
-                <figcaption class="hero-note">
-                    <strong>Innova Crysta</strong>
-                    <span>Executive MPV for airport and outstation runs.</span>
-                </figcaption>
-            </figure>
-            <figure class="hero-panel hero-panel-secondary">
-                <img src="{{ url_for('static', filename='images/dzire_sedan.png') }}" alt="Maruti Suzuki Dzire sedan cab">
-                <figcaption class="hero-note">
-                    <strong>Swift Dzire</strong>
-                    <span>Daily corporate commute sedan.</span>
-                </figcaption>
-            </figure>
-        </div>
-    </section>
-
-    <div class="booking-dock">
-        
-        <!-- ================= SECTION 1: CORPORATE ETS (Core Business) ================= -->
-        <section class="booking-panel-card ets-card" id="corporate-ets">
-            <div class="booking-panel-header">
-                <h3>Corporate ETS Booking</h3>
-                <p>Request quotes for dedicated employee shuttle contracts, shift pickups, and routes.</p>
-            </div>
-            
-            <form id="corporate-ets-form">
-                <input type="hidden" name="service_type" value="Corporate ETS">
-                
-                <div class="form-group-custom">
-                    <label for="ets-name">Contact Person Name*</label>
-                    <input type="text" id="ets-name" class="form-control-custom" placeholder="e.g. Rahul Sharma" required>
-                </div>
-                
-                <div class="form-grid-2">
-                    <div class="form-group-custom">
-                        <label for="ets-company">Company Name*</label>
-                        <input type="text" id="ets-company" class="form-control-custom" placeholder="e.g. TCS Whitefield" required>
-                    </div>
-                    <div class="form-group-custom">
-                        <label for="ets-phone">Mobile Phone Number*</label>
-                        <input type="tel" id="ets-phone" class="form-control-custom" placeholder="e.g. +91 9611975999" required>
-                    </div>
-                </div>
-                
-                <div class="form-grid-2">
-                    <div class="form-group-custom">
-                        <label for="ets-email">Corporate Email Address*</label>
-                        <input type="email" id="ets-email" class="form-control-custom" placeholder="name@company.com" required>
-                    </div>
-                    <div class="form-group-custom">
-                        <label for="ets-commuters">Expected Daily Commuters*</label>
-                        <input type="number" id="ets-commuters" class="form-control-custom" placeholder="e.g. 50" min="1" required>
-                    </div>
-                </div>
-                
-                <div class="form-group-custom">
-                    <label for="ets-details">Route Details & Shift Timings*</label>
-                    <textarea id="ets-details" class="form-control-custom" placeholder="Describe routes (e.g. Hebbal to Electronic City) and shift timings..." required></textarea>
-                </div>
-                
-                <button type="submit" class="btn-submit-custom ets-submit-btn">
-                    Submit Corporate Request
-                </button>
-            </form>
+            <button class="hero-arrow prev" id="hero-prev" type="button" aria-label="Previous slide">‹</button>
+            <button class="hero-arrow next" id="hero-next" type="button" aria-label="Next slide">›</button>
         </section>
 
-        <!-- ================= SECTION 2: OTHER SERVICES (Outstation, Airport & Hourly) ================= -->
-        <section class="booking-panel-card other-services-card" id="other-services">
-            <div class="booking-panel-header">
-                <h3>Retail & Rental Services</h3>
-                <p>Book outstation taxis, airport pickup/drop, and hourly rental cars or buses.</p>
-            </div>
-
-            <!-- Samaya Cabs Tab pills -->
-            <div class="pills-row">
-                <div class="nav-item">
-                    <button class="nav-link btn-style active" onclick="switchBookingTab('outstation')">
-                        Outstation
-                    </button>
+        <section class="feature-row">
+            <article class="feature">
+                <div class="feature-icon" aria-hidden="true">
+                    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3v18M7 8h7a3 3 0 0 1 0 6H9"/></svg>
                 </div>
-                <div class="nav-item">
-                    <button class="nav-link btn-style" onclick="switchBookingTab('airport')">
-                        Airport Trip
-                    </button>
+                <h3>Clear contracts</h3>
+                <p>Route quotes for employee shuttles, airport cars, and outstation trips, prepared with the desk.</p>
+            </article>
+            <article class="feature">
+                <div class="feature-icon" aria-hidden="true">
+                    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2"/><path d="M12 4v2M12 18v2M4 12h2M18 12h2"/></svg>
                 </div>
-                <div class="nav-item">
-                    <button class="nav-link btn-style" onclick="switchBookingTab('rental')">
-                        Hourly Rental
-                    </button>
+                <h3>Tracked duties</h3>
+                <p>GPS on authorised trips, so a transport lead can check a vehicle without calling the driver first.</p>
+            </article>
+            <article class="feature">
+                <div class="feature-icon" aria-hidden="true">
+                    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 19V7l8-3 8 3v12"/><path d="M9 19v-6h6v6"/></svg>
                 </div>
-            </div>
+                <h3>Bengaluru desk</h3>
+                <p>One operator in Gubbalala since 2017. The same phone lines stay open through the night.</p>
+            </article>
+        </section>
 
-            <!-- Tab 1: Outstation Trip Form -->
-            <div id="tab-outstation" class="tab-pane-custom active">
-                <form id="outstation-form">
-                    <input type="hidden" name="service_type" value="Outstation">
-                    
-                    <div class="form-check-inline-custom">
-                        <label class="customradio-custom">
-                            <input type="radio" name="outstation_type" value="Round Trip" checked onclick="toggleReturnDate(true)">
-                            <span>Round Trip</span>
-                        </label>
-                        <label class="customradio-custom">
-                            <input type="radio" name="outstation_type" value="One Way" onclick="toggleReturnDate(false)">
-                            <span>One Way</span>
-                        </label>
-                    </div>
-
-                    <div class="form-grid-2">
-                        <div class="form-group-custom">
-                            <label for="out-pickup">Pick-Up Location*</label>
-                            <input type="text" id="out-pickup" class="form-control-custom" placeholder="📍 e.g. Gubbalala, Bangalore" required>
-                        </div>
-                        <div class="form-group-custom">
-                            <label for="out-drop">Drop-Off Location*</label>
-                            <input type="text" id="out-drop" class="form-control-custom" placeholder="📍 e.g. Mysore, Karnataka" required>
-                        </div>
-                    </div>
-
-                    <div class="form-grid-2">
-                        <div class="form-group-custom">
-                            <label for="out-date">Pick-Up Date*</label>
-                            <input type="date" id="out-date" class="form-control-custom" required>
-                        </div>
-                        <div class="form-group-custom" id="return-date-container">
-                            <label for="out-return-date">Return Date*</label>
-                            <input type="date" id="out-return-date" class="form-control-custom" required>
-                        </div>
-                    </div>
-
-                    <div class="form-grid-2">
-                        <div class="form-group-custom">
-                            <label for="out-time">Pick-Up Time*</label>
-                            <input type="time" id="out-time" class="form-control-custom" required>
-                        </div>
-                        <div class="form-group-custom">
-                            <label for="out-phone">Contact Mobile Number*</label>
-                            <input type="tel" id="out-phone" class="form-control-custom" placeholder="e.g. +91 9888877777" required>
-                        </div>
-                    </div>
-
-                    <div class="form-grid-2">
-                        <div class="form-group-custom">
-                            <label for="out-passengers">Passengers*</label>
-                            <input type="number" id="out-passengers" class="form-control-custom" min="1" max="50" value="1" required>
-                        </div>
-                        <div class="form-group-custom">
-                            <label for="out-vehicle">Preferred vehicle</label>
-                            <select id="out-vehicle" class="form-control-custom">
-                                <option value="No preference">No preference</option>
-                                <option value="Sedan">Sedan</option>
-                                <option value="SUV / MUV">SUV / MUV</option>
-                                <option value="Tempo Traveller">Tempo Traveller</option>
-                            </select>
-                        </div>
-                    </div>
-
-                    <div class="form-group-custom">
-                        <label for="out-notes">Trip notes (optional)</label>
-                        <textarea id="out-notes" class="form-control-custom" rows="3" maxlength="1000" placeholder="Luggage, stops, or other requests"></textarea>
-                    </div>
-
-                    <div class="form-grid-2">
-                        <div class="form-group-custom">
-                            <label for="out-name">Your Name*</label>
-                            <input type="text" id="out-name" class="form-control-custom" placeholder="e.g. Vijay Kumar" required>
-                        </div>
-                        <div class="form-group-custom">
-                            <label for="out-email">Email Address*</label>
-                            <input type="email" id="out-email" class="form-control-custom" placeholder="vijay@gmail.com" required>
-                        </div>
-                    </div>
-
-                    <button type="submit" class="btn-submit-custom other-submit-btn">
-                        Request a Manual Quote
-                    </button>
-                </form>
-            </div>
-
-            <!-- Tab 2: Airport Trip Form -->
-            <div id="tab-airport" class="tab-pane-custom">
-                <form id="airport-form">
-                    <input type="hidden" name="service_type" value="Airport Transfer">
-                    
-                    <div class="form-check-inline-custom">
-                        <label class="customradio-custom">
-                            <input type="radio" name="airport_trip_type" value="Pickup" checked onclick="setAirportLocationLabel('drop')">
-                            <span>Airport Pickup</span>
-                        </label>
-                        <label class="customradio-custom">
-                            <input type="radio" name="airport_trip_type" value="Drop" onclick="setAirportLocationLabel('pickup')">
-                            <span>Airport Drop</span>
-                        </label>
-                    </div>
-
-                    <div class="form-grid-2">
-                        <div class="form-group-custom">
-                            <label for="air-terminal">Airport Terminal*</label>
-                            <select id="air-terminal" class="form-control-custom" required>
-                                <option value="Terminal 1">TERMINAL 1 (KIAL)</option>
-                                <option value="Terminal 2">TERMINAL 2 (Premium)</option>
-                            </select>
-                        </div>
-                        <div class="form-group-custom">
-                            <label id="lbl-air-location" for="air-location">Drop-Off Location in City*</label>
-                            <input type="text" id="air-location" class="form-control-custom" placeholder="📍 Address/Area in Bangalore" required>
-                        </div>
-                    </div>
-
-                    <div class="form-grid-2">
-                        <div class="form-group-custom">
-                            <label for="air-date">Pick-Up Date*</label>
-                            <input type="date" id="air-date" class="form-control-custom" required>
-                        </div>
-                        <div class="form-group-custom">
-                            <label for="air-time">Pick-Up Time*</label>
-                            <input type="time" id="air-time" class="form-control-custom" required>
-                        </div>
-                    </div>
-
-                    <div class="form-grid-2">
-                        <div class="form-group-custom">
-                            <label for="air-name">Your Name*</label>
-                            <input type="text" id="air-name" class="form-control-custom" placeholder="e.g. Ramesh Gowda" required>
-                        </div>
-                        <div class="form-group-custom">
-                            <label for="air-email">Email Address*</label>
-                            <input type="email" id="air-email" class="form-control-custom" placeholder="ramesh@gmail.com" required>
-                        </div>
-                    </div>
-
-                    <div class="form-group-custom">
-                        <label for="air-phone">Contact Mobile Number*</label>
-                        <input type="tel" id="air-phone" class="form-control-custom" placeholder="e.g. +91 9611975999" required>
-                    </div>
-
-                    <button type="submit" class="btn-submit-custom other-submit-btn">
-                        Search Airport Taxi
-                    </button>
-                </form>
-            </div>
-
-            <!-- Tab 3: Hourly Rental Form -->
-            <div id="tab-rental" class="tab-pane-custom">
-                <form id="rental-form">
-                    <input type="hidden" name="service_type" value="Hourly Rental">
-                    
-                    <div class="form-group-custom">
-                        <label for="ren-city">Rental City</label>
-                        <input type="text" id="ren-city" class="form-control-custom" value="Bangalore, Karnataka, India" readonly>
-                    </div>
-
-                    <div class="form-group-custom">
-                        <label for="ren-pickup">Pick-Up Location*</label>
-                        <input type="text" id="ren-pickup" class="form-control-custom" placeholder="📍 Address/Area to start rental" required>
-                    </div>
-
-                    <div class="form-grid-2">
-                        <div class="form-group-custom">
-                            <label for="ren-package">Rental Package*</label>
-                            <select id="ren-package" class="form-control-custom" required>
-                                <option value="2 Hrs / 20 Kms">2 Hours / 20 Kms</option>
-                                <option value="4 Hrs / 40 Kms">4 Hours / 40 Kms</option>
-                                <option value="8 Hrs / 80 Kms" selected>8 Hours / 80 Kms (Half Day)</option>
-                                <option value="12 Hrs / 120 Kms">12 Hours / 120 Kms (Full Day)</option>
-                            </select>
-                        </div>
-                        <div class="form-group-custom">
-                            <label for="ren-date">Pick-Up Date*</label>
-                            <input type="date" id="ren-date" class="form-control-custom" required>
-                        </div>
-                    </div>
-
-                    <div class="form-grid-2">
-                        <div class="form-group-custom">
-                            <label for="ren-time">Pick-Up Time*</label>
-                            <input type="time" id="ren-time" class="form-control-custom" required>
-                        </div>
-                        <div class="form-group-custom">
-                            <label for="ren-phone">Contact Mobile Number*</label>
-                            <input type="tel" id="ren-phone" class="form-control-custom" placeholder="e.g. +91 9999888877" required>
-                        </div>
-                    </div>
-
-                    <div class="form-grid-2">
-                        <div class="form-group-custom">
-                            <label for="ren-name">Your Name*</label>
-                            <input type="text" id="ren-name" class="form-control-custom" placeholder="e.g. Anil Prasad" required>
-                        </div>
-                        <div class="form-group-custom">
-                            <label for="ren-email">Email Address*</label>
-                            <input type="email" id="ren-email" class="form-control-custom" placeholder="anil@gmail.com" required>
-                        </div>
-                    </div>
-
-                    <button type="submit" class="btn-submit-custom other-submit-btn">
-                        Search Rental Cab
-                    </button>
-                </form>
+        <section class="band" id="about">
+            <div class="wrap">
+                <h2 class="section-title center">About us</h2>
+                <p class="lede">SMT runs employee cabs and shuttles for Bengaluru offices. Routes are set before the shift, vehicles are checked, and the desk stays on the phone when a pickup slips.</p>
+                <div class="pillar-grid">
+                    <article class="pillar">
+                        <h3>About</h3>
+                        <p>A Bengaluru operator, not a marketplace. Corporate staff transport, airport transfers, and outstation cars from one desk.</p>
+                    </article>
+                    <article class="pillar">
+                        <h3>Vision</h3>
+                        <p>A commute that companies can plan around: the car is where the roster says it will be, and the night desk answers.</p>
+                    </article>
+                    <article class="pillar">
+                        <h3>Mission</h3>
+                        <p>Meet the shift on time, keep chauffeurs verified, and keep the monthly cost understandable for the transport lead.</p>
+                    </article>
+                    <article class="pillar">
+                        <h3>Values</h3>
+                        <p>Punctuality. Verified drivers. Route checks before the duty. A desk that picks up.</p>
+                    </article>
+                </div>
             </div>
         </section>
 
-    </div>
-
-
-
-    <section class="section" id="services-overview">
-        <p class="section-kicker">Services</p>
-        <h2>Four ways companies use SMT.</h2>
-        <div class="service-grid">
-            <a class="service-card" href="/services"><h4>Employee shuttles</h4><p>Shift pickups, fixed routes, and a live desk for IT parks.</p></a>
-            <a class="service-card" href="/services"><h4>Airport</h4><p>Kempegowda Terminal 1 and Terminal 2 pickups and drops.</p></a>
-            <a class="service-card" href="/services"><h4>Outstation</h4><p>Round trips and one-way cars for teams leaving the city.</p></a>
-            <a class="service-card" href="/fleet"><h4>Fleet</h4><p>Dzire sedans, Innova Crysta, electric cars, and larger shuttle options.</p></a>
-        </div>
-    </section>
-
-    <section class="section" id="about">
-        <div class="split">
-            <div>
-                <p class="section-kicker">The company</p>
-                <h2>A Bengaluru operator, not a marketplace.</h2>
-                <p class="lede">SMT has run corporate staff transport since 2017. Routes are planned before the shift starts, vehicles are checked, and the same desk stays on the phone through the night.</p>
-                <p class="quote">"Prevention over cure. Verified chauffeurs, route checks, and a desk that answers." <br><strong>Mr. Byre Gowda, Proprietor</strong></p>
+        <section class="band band-gray" id="services">
+            <div class="wrap">
+                <h2 class="section-title center">Services offered</h2>
+                <p class="lede">Employee transportation is the core. Airport, outstation, and hourly cars sit on the same dispatch desk.</p>
+                <div class="slide-box" data-slide-box data-per="3">
+                    <button class="slide-nav prev" type="button" aria-label="Previous services">‹</button>
+                    <div class="slide-window">
+                <div class="service-grid slide-track">
+                    <article class="service-card">
+                        <img src="{{ url_for('static', filename='images/commuter_bus.png') }}" alt="Employee shuttle">
+                        <div>
+                            <h3>Employee transportation</h3>
+                            <p>Shift pickups, fixed routes, and a live desk for IT parks across Bengaluru.</p>
+                            <a class="more" href="/services">More</a>
+                        </div>
+                    </article>
+                    <article class="service-card">
+                        <img src="{{ url_for('static', filename='images/dzire_sedan.png') }}" alt="Airport sedan">
+                        <div>
+                            <h3>Airport transfers</h3>
+                            <p>Kempegowda Terminal 1 and Terminal 2 pickups and drops, timed to the flight.</p>
+                            <a class="more" href="/#quote">More</a>
+                        </div>
+                    </article>
+                    <article class="service-card">
+                        <img src="{{ url_for('static', filename='images/innova_crysta.png') }}" alt="Outstation MPV">
+                        <div>
+                            <h3>Outstation and hourly</h3>
+                            <p>Round trips, one-way cars, and hourly packages when a team leaves the campus.</p>
+                            <a class="more" href="/#quote">More</a>
+                        </div>
+                    </article>
+                    <article class="service-card">
+                        <img src="{{ url_for('static', filename='images/tigor_ev.png') }}" alt="Electric sedan">
+                        <div>
+                            <h3>Electric fleet</h3>
+                            <p>Tata Tigor EV in the same pool as the diesel shuttles, for routes that should be quieter.</p>
+                            <a class="more" href="/#sustainability">More</a>
+                        </div>
+                    </article>
+                    <article class="service-card">
+                        <img src="{{ url_for('static', filename='images/executive_suv.png') }}" alt="Executive SUV">
+                        <div>
+                            <h3>Guest movement</h3>
+                            <p>Innova Crysta and executive SUVs for visitors, leadership travel, and off-site meetings.</p>
+                            <a class="more" href="/fleet">More</a>
+                        </div>
+                    </article>
+                    <article class="service-card">
+                        <img src="{{ url_for('static', filename='images/premium_sedan.png') }}" alt="Premium sedan">
+                        <div>
+                            <h3>Longer contracts</h3>
+                            <p>Dedicated vehicles and monthly billing when a campus needs the same cars every shift.</p>
+                            <a class="more" href="/contact">More</a>
+                        </div>
+                    </article>
+                </div>
+                    </div>
+                    <button class="slide-nav next" type="button" aria-label="Next services">›</button>
+                </div>
             </div>
-            <div class="stat-grid">
-                <article><strong>15+</strong><p>Corporate accounts, including large Bengaluru campuses.</p></article>
-                <article><strong>100%</strong><p>Drivers are background-checked before they take a duty.</p></article>
-                <article><strong>GPS</strong><p>Tracked vehicles on authorised duties.</p></article>
-                <article><strong>2 lines</strong><p>+91 96119 75999 and +91 99168 38575.</p></article>
+        </section>
+
+        {% include 'proof.html' %}
+
+        <section class="ready" style="background-image: url('{{ url_for('static', filename='images/innova_crysta.png') }}')">
+            <div class="wrap">
+                <h2>The desk answers through the night.</h2>
+                <p>Airport cars and shift exceptions do not wait for office hours. Call the proprietor line or the office line.</p>
+                <div class="phone-row">
+                    <a href="tel:+919611975999">+91 96119 75999</a>
+                    <a href="tel:+919916838575">+91 99168 38575</a>
+                </div>
             </div>
-        </div>
-    </section>
+        </section>
 
-    <section class="section" id="ev-sustainability">
-        <div class="split">
-            <div>
-                <p class="section-kicker">Electric fleet</p>
-                <h2>Quiet cars for the daily commute.</h2>
-                <p class="lede">Tata Tigor EV and BYD e6 sit in the same dispatch pool as the diesel shuttles. Companies use them when a route should be cleaner and the cost should stay predictable.</p>
-                <a class="btn-solid" href="{{ url_for('static', filename='SMT_Smart_Mobility_Sustainable_Tomorrow.pdf') }}" target="_blank">Download the mobility note</a>
-            </div>
-            <div class="ev-card">
-                <h3>In the note</h3>
-                <p>EV segment details, a simple carbon comparison, how SMT runs a route, and the 24-hour desk.</p>
-            </div>
-        </div>
-    </section>
-
-    <section class="section fleet-wrap" id="fleet">
-        <p class="section-kicker">Fleet</p>
-        <h2>Choose the vehicle, then send the route.</h2>
-        {% include 'fleet_grid.html' %}
-    </section>
-
-    <section class="section">
-        <p class="section-kicker">Partners</p>
-        <h2>What transport leads mention.</h2>
-        <div class="review-grid">
-            <article>
-                <p>"Three years of staff commute. The night desk and GPS tracking make the safety check simple."</p>
-                <h5>Transit lead</h5>
-                <p>MNC, Bengaluru</p>
-            </article>
-            <article>
-                <p>"The electric cars were the practical way to move the commute off diesel without changing the route."</p>
-                <h5>Operations director</h5>
-                <p>Whitefield campus</p>
-            </article>
-            <article>
-                <p>"Innova and Dzire for guest movements. The cabin is clean and the driver is on time."</p>
-                <h5>Event coordinator</h5>
-                <p>IT corridor</p>
-            </article>
-        </div>
-    </section>
-
-    <section class="section" id="contact">
-        <p class="section-kicker">Office</p>
-        <h2>Gubbalala, Bengaluru.</h2>
-        <div class="contact-grid">
-            <article class="panel">
-                <h3>Shree Maruthi Travels</h3>
-                <p>No. 374C, 1st Floor, 4th Cross, 9th Main, 1st Stage, Gubbalala, near Pride Apartment, Bengaluru 560061.</p>
-                <p>Mr. Byre Gowda: <a href="tel:+919611975999">+91 96119 75999</a><br>Office: <a href="tel:+919916838575">+91 99168 38575</a></p>
-                <p><a href="mailto:shreemaruthitravels5999@gmail.com">shreemaruthitravels5999@gmail.com</a></p>
-                <p><a class="btn-solid" href="/contact">Open the contact page</a></p>
-            </article>
-            <article class="panel">
-                <h3>Hours</h3>
-                <p>The dispatch desk answers through the night. Route quotes are prepared on the next working conversation, and airport cars can be requested from this page.</p>
-                <p>Admin staff sign in separately.</p>
-                <p><a href="/admin">Open the staff portal</a></p>
-            </article>
-        </div>
-    </section>
-
-    <footer class="site-footer">
-        <div>
-            <h3>Shree Maruthi Travels</h3>
-            <p>Corporate staff transport and rentals in Bengaluru since 2017.</p>
-        </div>
-        <div>
-            <h4>Visit</h4>
-            <ul>
-                <li><a href="/services">Services</a></li>
-                <li><a href="/fleet">Fleet</a></li>
-                <li><a href="/about">About</a></li>
-                <li><a href="/contact">Contact</a></li>
-            </ul>
-        </div>
-        <div>
-            <h4>Desk</h4>
-            <ul>
-                <li><a href="tel:+919611975999">+91 96119 75999</a></li>
-                <li><a href="mailto:shreemaruthitravels5999@gmail.com">Email</a></li>
-                <li><a href="/admin">Staff portal</a></li>
-            </ul>
-        </div>
-        <p class="legal">© 2026 Shree Maruthi Travels. All rights reserved.</p>
-    </footer>
-
-    <div class="chat-widget">
-        <div class="chat-trigger" id="chat-trigger" onclick="toggleChat()">Chat</div>
-        <div class="chat-window" id="chat-window">
-            <div class="chat-header">
+        <section class="band" id="sustainability">
+            <div class="wrap esg">
+                <div class="esg-visual" style="background-image: url('{{ url_for('static', filename='images/tigor_ev.png') }}')" role="img" aria-label="Tata Tigor EV"></div>
                 <div>
-                    <h4>SMT desk</h4>
-                    <p>Ask for a quote, a number, or the office.</p>
+                    <h2 class="section-title">Quieter cars on the same route</h2>
+                    <p>Electric sedans sit in the dispatch pool with the diesel shuttles. A company can move part of a commute off diesel without redrawing the pickup list.</p>
+                    <div class="esg-tabs" role="tablist">
+                        <button type="button" class="is-active" data-esg-tab="environment">Environment</button>
+                        <button type="button" data-esg-tab="safety">Safety</button>
+                        <button type="button" data-esg-tab="desk">Desk</button>
+                    </div>
+                    <div class="esg-panel is-active" data-esg-panel="environment">
+                        <p>Tata Tigor EV is the electric sedan in the published fleet. It is used when the route should be cleaner and the monthly cost should stay predictable.</p>
+                        <p><a href="{{ url_for('static', filename='SMT_Smart_Mobility_Sustainable_Tomorrow.pdf') }}">Download the mobility note</a></p>
+                    </div>
+                    <div class="esg-panel" data-esg-panel="safety">
+                        <ul>
+                            <li>Drivers are background-checked before they take a duty.</li>
+                            <li>Vehicles on authorised duties are GPS tracked.</li>
+                            <li>Routes are checked before the shift starts.</li>
+                        </ul>
+                    </div>
+                    <div class="esg-panel" data-esg-panel="desk">
+                        <p>Two lines stay with the company: +91 96119 75999 and +91 99168 38575. The dispatch desk answers through the night.</p>
+                    </div>
                 </div>
-                <button class="chat-close" type="button" onclick="toggleChat()">Close</button>
             </div>
-            <div class="chat-messages" id="chat-messages">
-                <div class="chat-bubble bot">Hello. I can point you to a quote, the phone desk, or the Gubbalala office.</div>
+        </section>
+
+        <section class="band band-gray" id="fleet">
+            <div class="wrap">
+                <h2 class="section-title center">Fleet</h2>
+                <p class="lede">Counts are the cabs registered to Shree Maruthi Travels, grouped by model.</p>
+                <div class="slide-box" data-slide-box data-per="3">
+                    <button class="slide-nav prev" type="button" aria-label="Previous cabs">‹</button>
+                    <div class="slide-window">
+                        {% include 'fleet_grid.html' %}
+                    </div>
+                    <button class="slide-nav next" type="button" aria-label="Next cabs">›</button>
+                </div>
             </div>
-            <div class="chat-quick-replies">
-                <button class="quick-reply-btn" type="button" onclick="sendQuickReply('How do I request a quote?')">Quote</button>
-                <button class="quick-reply-btn" type="button" onclick="sendQuickReply('What is SMT contact phone number?')">Phone</button>
-                <button class="quick-reply-btn" type="button" onclick="sendQuickReply('Where is SMT office address?')">Address</button>
+        </section>
+
+        <section class="band" id="quote">
+            <div class="wrap">
+                <div class="quote-bar">
+                    <div>
+                        <h2>Get a quote</h2>
+                        <p>Pick a service. The form stays closed until you need it.</p>
+                    </div>
+                    <div class="quote-picks">
+                        <button type="button" data-quote="ets">Corporate</button>
+                        <button type="button" data-quote="outstation">Outstation</button>
+                        <button type="button" data-quote="airport">Airport</button>
+                        <button type="button" data-quote="rental">Hourly</button>
+                    </div>
+                </div>
+                <div class="quote-layout">
+                    <section class="booking-panel-card ets-card" id="corporate-ets">
+                        <div class="booking-panel-header">
+                            <h3>Corporate ETS booking</h3>
+                            <p>Dedicated employee shuttle contracts, shift pickups, and routes.</p>
+                        </div>
+                        <form id="corporate-ets-form">
+                            <input type="hidden" name="service_type" value="Corporate ETS">
+                            <div class="form-group-custom">
+                                <label for="ets-name">Contact person name*</label>
+                                <input type="text" id="ets-name" class="form-control-custom" placeholder="e.g. Rahul Sharma" required>
+                            </div>
+                            <div class="form-grid-2">
+                                <div class="form-group-custom">
+                                    <label for="ets-company">Company name*</label>
+                                    <input type="text" id="ets-company" class="form-control-custom" placeholder="e.g. TCS Whitefield" required>
+                                </div>
+                                <div class="form-group-custom">
+                                    <label for="ets-phone">Mobile phone number*</label>
+                                    <input type="tel" id="ets-phone" class="form-control-custom" placeholder="e.g. +91 9611975999" required>
+                                </div>
+                            </div>
+                            <div class="form-grid-2">
+                                <div class="form-group-custom">
+                                    <label for="ets-email">Corporate email address*</label>
+                                    <input type="email" id="ets-email" class="form-control-custom" placeholder="name@company.com" required>
+                                </div>
+                                <div class="form-group-custom">
+                                    <label for="ets-commuters">Expected daily commuters*</label>
+                                    <input type="number" id="ets-commuters" class="form-control-custom" placeholder="e.g. 50" min="1" required>
+                                </div>
+                            </div>
+                            <div class="form-group-custom">
+                                <label for="ets-details">Route details and shift timings*</label>
+                                <textarea id="ets-details" class="form-control-custom" placeholder="Describe routes and shift timings" required></textarea>
+                            </div>
+                            <button type="submit" class="btn-submit-custom ets-submit-btn">Submit corporate request</button>
+                        </form>
+                    </section>
+
+                    <section class="booking-panel-card other-services-card" id="other-services">
+                        <div class="booking-panel-header">
+                            <h3>Retail and rental</h3>
+                            <p>Outstation taxis, airport pickup or drop, and hourly rental cars.</p>
+                        </div>
+                        <div class="pills-row">
+                            <div class="nav-item">
+                                <button class="nav-link btn-style active" type="button" onclick="switchBookingTab('outstation')">Outstation</button>
+                            </div>
+                            <div class="nav-item">
+                                <button class="nav-link btn-style" type="button" onclick="switchBookingTab('airport')">Airport trip</button>
+                            </div>
+                            <div class="nav-item">
+                                <button class="nav-link btn-style" type="button" onclick="switchBookingTab('rental')">Hourly rental</button>
+                            </div>
+                        </div>
+
+                        <div id="tab-outstation" class="tab-pane-custom active">
+                            <form id="outstation-form">
+                                <input type="hidden" name="service_type" value="Outstation">
+                                <div class="form-check-inline-custom">
+                                    <label class="customradio-custom">
+                                        <input type="radio" name="outstation_type" value="Round Trip" checked onclick="toggleReturnDate(true)">
+                                        <span>Round trip</span>
+                                    </label>
+                                    <label class="customradio-custom">
+                                        <input type="radio" name="outstation_type" value="One Way" onclick="toggleReturnDate(false)">
+                                        <span>One way</span>
+                                    </label>
+                                </div>
+                                <div class="form-grid-2">
+                                    <div class="form-group-custom">
+                                        <label for="out-pickup">Pick-up location*</label>
+                                        <input type="text" id="out-pickup" class="form-control-custom" placeholder="e.g. Gubbalala, Bangalore" required>
+                                    </div>
+                                    <div class="form-group-custom">
+                                        <label for="out-drop">Drop-off location*</label>
+                                        <input type="text" id="out-drop" class="form-control-custom" placeholder="e.g. Mysore, Karnataka" required>
+                                    </div>
+                                </div>
+                                <div class="form-grid-2">
+                                    <div class="form-group-custom">
+                                        <label for="out-date">Pick-up date*</label>
+                                        <input type="date" id="out-date" class="form-control-custom" required>
+                                    </div>
+                                    <div class="form-group-custom" id="return-date-container">
+                                        <label for="out-return-date">Return date*</label>
+                                        <input type="date" id="out-return-date" class="form-control-custom" required>
+                                    </div>
+                                </div>
+                                <div class="form-grid-2">
+                                    <div class="form-group-custom">
+                                        <label for="out-time">Pick-up time*</label>
+                                        <input type="time" id="out-time" class="form-control-custom" required>
+                                    </div>
+                                    <div class="form-group-custom">
+                                        <label for="out-phone">Contact mobile number*</label>
+                                        <input type="tel" id="out-phone" class="form-control-custom" placeholder="e.g. +91 9888877777" required>
+                                    </div>
+                                </div>
+                                <div class="form-grid-2">
+                                    <div class="form-group-custom">
+                                        <label for="out-passengers">Passengers*</label>
+                                        <input type="number" id="out-passengers" class="form-control-custom" min="1" max="50" value="1" required>
+                                    </div>
+                                    <div class="form-group-custom">
+                                        <label for="out-vehicle">Preferred vehicle</label>
+                                        <select id="out-vehicle" class="form-control-custom">
+                                            <option value="No preference">No preference</option>
+                                            <option value="Sedan">Sedan</option>
+                                            <option value="SUV / MUV">SUV / MUV</option>
+                                            <option value="Tempo Traveller">Tempo Traveller</option>
+                                        </select>
+                                    </div>
+                                </div>
+                                <div class="form-group-custom">
+                                    <label for="out-notes">Trip notes (optional)</label>
+                                    <textarea id="out-notes" class="form-control-custom" rows="3" maxlength="1000" placeholder="Luggage, stops, or other requests"></textarea>
+                                </div>
+                                <div class="form-grid-2">
+                                    <div class="form-group-custom">
+                                        <label for="out-name">Your name*</label>
+                                        <input type="text" id="out-name" class="form-control-custom" placeholder="e.g. Vijay Kumar" required>
+                                    </div>
+                                    <div class="form-group-custom">
+                                        <label for="out-email">Email address*</label>
+                                        <input type="email" id="out-email" class="form-control-custom" placeholder="name@email.com" required>
+                                    </div>
+                                </div>
+                                <button type="submit" class="btn-submit-custom other-submit-btn">Request a manual quote</button>
+                            </form>
+                        </div>
+
+                        <div id="tab-airport" class="tab-pane-custom">
+                            <form id="airport-form">
+                                <input type="hidden" name="service_type" value="Airport Transfer">
+                                <div class="form-check-inline-custom">
+                                    <label class="customradio-custom">
+                                        <input type="radio" name="airport_trip_type" value="Pickup" checked onclick="setAirportLocationLabel('drop')">
+                                        <span>Airport pickup</span>
+                                    </label>
+                                    <label class="customradio-custom">
+                                        <input type="radio" name="airport_trip_type" value="Drop" onclick="setAirportLocationLabel('pickup')">
+                                        <span>Airport drop</span>
+                                    </label>
+                                </div>
+                                <div class="form-grid-2">
+                                    <div class="form-group-custom">
+                                        <label for="air-terminal">Airport terminal*</label>
+                                        <select id="air-terminal" class="form-control-custom" required>
+                                            <option value="Terminal 1">Terminal 1 (KIAL)</option>
+                                            <option value="Terminal 2">Terminal 2</option>
+                                        </select>
+                                    </div>
+                                    <div class="form-group-custom">
+                                        <label id="lbl-air-location" for="air-location">Drop-off location in the city*</label>
+                                        <input type="text" id="air-location" class="form-control-custom" placeholder="Address or area in Bangalore" required>
+                                    </div>
+                                </div>
+                                <div class="form-grid-2">
+                                    <div class="form-group-custom">
+                                        <label for="air-date">Pick-up date*</label>
+                                        <input type="date" id="air-date" class="form-control-custom" required>
+                                    </div>
+                                    <div class="form-group-custom">
+                                        <label for="air-time">Pick-up time*</label>
+                                        <input type="time" id="air-time" class="form-control-custom" required>
+                                    </div>
+                                </div>
+                                <div class="form-grid-2">
+                                    <div class="form-group-custom">
+                                        <label for="air-name">Your name*</label>
+                                        <input type="text" id="air-name" class="form-control-custom" placeholder="e.g. Ramesh Gowda" required>
+                                    </div>
+                                    <div class="form-group-custom">
+                                        <label for="air-email">Email address*</label>
+                                        <input type="email" id="air-email" class="form-control-custom" placeholder="name@email.com" required>
+                                    </div>
+                                </div>
+                                <div class="form-group-custom">
+                                    <label for="air-phone">Contact mobile number*</label>
+                                    <input type="tel" id="air-phone" class="form-control-custom" placeholder="e.g. +91 9611975999" required>
+                                </div>
+                                <button type="submit" class="btn-submit-custom other-submit-btn">Request airport taxi</button>
+                            </form>
+                        </div>
+
+                        <div id="tab-rental" class="tab-pane-custom">
+                            <form id="rental-form">
+                                <input type="hidden" name="service_type" value="Hourly Rental">
+                                <div class="form-group-custom">
+                                    <label for="ren-city">Rental city</label>
+                                    <input type="text" id="ren-city" class="form-control-custom" value="Bangalore, Karnataka, India" readonly>
+                                </div>
+                                <div class="form-group-custom">
+                                    <label for="ren-pickup">Pick-up location*</label>
+                                    <input type="text" id="ren-pickup" class="form-control-custom" placeholder="Address or area to start the rental" required>
+                                </div>
+                                <div class="form-grid-2">
+                                    <div class="form-group-custom">
+                                        <label for="ren-package">Rental package*</label>
+                                        <select id="ren-package" class="form-control-custom" required>
+                                            <option value="2 Hrs / 20 Kms">2 hours / 20 km</option>
+                                            <option value="4 Hrs / 40 Kms">4 hours / 40 km</option>
+                                            <option value="8 Hrs / 80 Kms" selected>8 hours / 80 km</option>
+                                            <option value="12 Hrs / 120 Kms">12 hours / 120 km</option>
+                                        </select>
+                                    </div>
+                                    <div class="form-group-custom">
+                                        <label for="ren-date">Pick-up date*</label>
+                                        <input type="date" id="ren-date" class="form-control-custom" required>
+                                    </div>
+                                </div>
+                                <div class="form-grid-2">
+                                    <div class="form-group-custom">
+                                        <label for="ren-time">Pick-up time*</label>
+                                        <input type="time" id="ren-time" class="form-control-custom" required>
+                                    </div>
+                                    <div class="form-group-custom">
+                                        <label for="ren-phone">Contact mobile number*</label>
+                                        <input type="tel" id="ren-phone" class="form-control-custom" placeholder="e.g. +91 9999888877" required>
+                                    </div>
+                                </div>
+                                <div class="form-grid-2">
+                                    <div class="form-group-custom">
+                                        <label for="ren-name">Your name*</label>
+                                        <input type="text" id="ren-name" class="form-control-custom" placeholder="e.g. Anil Prasad" required>
+                                    </div>
+                                    <div class="form-group-custom">
+                                        <label for="ren-email">Email address*</label>
+                                        <input type="email" id="ren-email" class="form-control-custom" placeholder="name@email.com" required>
+                                    </div>
+                                </div>
+                                <button type="submit" class="btn-submit-custom other-submit-btn">Request rental cab</button>
+                            </form>
+                        </div>
+                    </section>
+                </div>
             </div>
-            <div class="chat-input-area">
-                <input type="text" class="chat-input" id="chat-input" placeholder="Type a message" onkeydown="handleChatKey(event)">
-                <button class="chat-send" type="button" onclick="sendChatMessage()">Send</button>
+        </section>
+
+        <section class="band band-gray">
+            <div class="wrap">
+                <h2 class="section-title center">What transport leads mention</h2>
+                <div class="slide-box" data-slide-box data-per="3">
+                    <button class="slide-nav prev" type="button" aria-label="Previous comments">‹</button>
+                    <div class="slide-window">
+                <div class="review-grid slide-track">
+                    <article class="review-card">
+                        <p>"Three years of staff commute. The night desk and GPS tracking make the safety check simple."</p>
+                        <h3>Transit lead</h3>
+                        <span>MNC, Bengaluru</span>
+                    </article>
+                    <article class="review-card">
+                        <p>"The electric cars were the practical way to move the commute off diesel without changing the route."</p>
+                        <h3>Operations director</h3>
+                        <span>Whitefield campus</span>
+                    </article>
+                    <article class="review-card">
+                        <p>"Innova and Dzire for guest movements. The cabin is clean and the driver is on time."</p>
+                        <h3>Event coordinator</h3>
+                        <span>IT corridor</span>
+                    </article>
+                </div>
+                    </div>
+                    <button class="slide-nav next" type="button" aria-label="Next comments">›</button>
+                </div>
             </div>
-        </div>
-    </div>
-    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+        </section>
+
+        <section class="band">
+            <div class="wrap center">
+                <h2 class="section-title">Where the routes run</h2>
+                <p class="lede">Daily corporate cabs and shuttles for these Bengaluru corridors, plus Kempegowda airport and outstation trips.</p>
+                <div class="area-row">
+                    <span>Whitefield</span>
+                    <span>Electronic City</span>
+                    <span>Manyata Tech Park</span>
+                    <span>Outer Ring Road</span>
+                    <span>Hebbal</span>
+                    <span>Koramangala</span>
+                    <span>Kempegowda Airport</span>
+                </div>
+            </div>
+        </section>
+
+        <section class="cta">
+            <h2>Need staff transport for your campus?</h2>
+            <p>Send the routes and shift times. The desk will come back with a vehicle plan and a quote.</p>
+            <a class="btn-green" href="#quote">Get a quote</a>
+            <a class="btn-line" href="/contact">Contact the office</a>
+        </section>
+    </main>
+    {% include 'footer.html' %}
 </body>
 </html>
