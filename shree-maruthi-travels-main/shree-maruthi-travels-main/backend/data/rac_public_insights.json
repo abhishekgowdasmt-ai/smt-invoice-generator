@@ -1,0 +1,191 @@
+{
+  "source": "RAC XL 2026 JAN TO NOV 2026.xlsx",
+  "period_label": "Jan\u2013Nov 2026",
+  "generated_at": "2026-12-17T21:41:41",
+  "totals": {
+    "trips": 7430,
+    "km": 673445,
+    "revenue_inr": 18403838,
+    "drivers": 1333,
+    "vehicles": 1727,
+    "avg_km_per_trip": 90.6,
+    "avg_amount_per_trip": 2477,
+    "peak_month": "Jan",
+    "peak_month_trips": 917
+  },
+  "monthly": [
+    {
+      "month": "Jan",
+      "month_num": 1,
+      "trips": 917,
+      "km": 80510,
+      "amount": 2231247,
+      "drivers": 389,
+      "vehicles": 463
+    },
+    {
+      "month": "Feb",
+      "month_num": 2,
+      "trips": 852,
+      "km": 70957,
+      "amount": 2179651,
+      "drivers": 323,
+      "vehicles": 360
+    },
+    {
+      "month": "Mar",
+      "month_num": 3,
+      "trips": 404,
+      "km": 33616,
+      "amount": 1111093,
+      "drivers": 166,
+      "vehicles": 172
+    },
+    {
+      "month": "Apr",
+      "month_num": 4,
+      "trips": 704,
+      "km": 55838,
+      "amount": 1870413,
+      "drivers": 278,
+      "vehicles": 315
+    },
+    {
+      "month": "May",
+      "month_num": 5,
+      "trips": 364,
+      "km": 31676,
+      "amount": 948322,
+      "drivers": 159,
+      "vehicles": 169
+    },
+    {
+      "month": "Jun",
+      "month_num": 6,
+      "trips": 912,
+      "km": 79756,
+      "amount": 2409522,
+      "drivers": 301,
+      "vehicles": 338
+    },
+    {
+      "month": "Jul",
+      "month_num": 7,
+      "trips": 806,
+      "km": 72511,
+      "amount": 2259845,
+      "drivers": 250,
+      "vehicles": 265
+    },
+    {
+      "month": "Aug",
+      "month_num": 8,
+      "trips": 543,
+      "km": 55169,
+      "amount": 0,
+      "drivers": 225,
+      "vehicles": 235
+    },
+    {
+      "month": "Sep",
+      "month_num": 9,
+      "trips": 848,
+      "km": 82862,
+      "amount": 2255772,
+      "drivers": 334,
+      "vehicles": 340
+    },
+    {
+      "month": "Oct",
+      "month_num": 10,
+      "trips": 675,
+      "km": 67622,
+      "amount": 1955166,
+      "drivers": 264,
+      "vehicles": 271
+    },
+    {
+      "month": "Nov",
+      "month_num": 11,
+      "trips": 405,
+      "km": 42928,
+      "amount": 1182807,
+      "drivers": 198,
+      "vehicles": 197
+    }
+  ],
+  "cab_mix": [
+    {
+      "name": "Sedan",
+      "count": 4799
+    },
+    {
+      "name": "Ertiga",
+      "count": 2196
+    },
+    {
+      "name": "Innova / Crysta",
+      "count": 430
+    },
+    {
+      "name": "Other",
+      "count": 5
+    }
+  ],
+  "duty_mix": [
+    {
+      "name": "12-hour duty",
+      "count": 6150
+    },
+    {
+      "name": "8-hour duty",
+      "count": 816
+    },
+    {
+      "name": "Airport",
+      "count": 316
+    },
+    {
+      "name": "Other",
+      "count": 148
+    }
+  ],
+  "top_start_areas": [
+    {
+      "name": "Airport",
+      "count": 876
+    },
+    {
+      "name": "Whitefield",
+      "count": 546
+    },
+    {
+      "name": "Kattigenahalli",
+      "count": 301
+    },
+    {
+      "name": "Yelahanka",
+      "count": 247
+    },
+    {
+      "name": "Bellandur",
+      "count": 135
+    },
+    {
+      "name": "JP Nagar",
+      "count": 109
+    },
+    {
+      "name": "Electronic City",
+      "count": 108
+    },
+    {
+      "name": "Thanisandra",
+      "count": 102
+    }
+  ],
+  "public_blurb": {
+    "headline": "Eleven months of Bengaluru duties, measured",
+    "summary": "Figures below come from SMT duty sheets for January through November 2026: completed trips, kilometres run, cab mix, and the corridors we start from most often."
+  }
+}

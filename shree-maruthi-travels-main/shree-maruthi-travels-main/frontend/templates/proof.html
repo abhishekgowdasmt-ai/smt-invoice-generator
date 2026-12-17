@@ -5,11 +5,26 @@
         {% set proof.ev = proof.ev + (card.owned|int) %}
     {% endif %}
 {% endfor %}
+{% set rac = rac_insights.display if rac_insights and rac_insights.display else none %}
 <section class="metrics" id="metrics">
     <div class="wrap metrics-layout">
         <div class="metrics-copy">
             <h2 class="metrics-title">Key <span>metrics</span></h2>
             <div class="metrics-grid">
+                {% if rac %}
+                <article class="metric" data-count="{{ rac.trips }}">
+                    <p class="metric-value"><span class="metric-num">0</span></p>
+                    <p class="metric-label">Duties Jan–Nov 2026</p>
+                </article>
+                <article class="metric" data-count="{{ (rac.km_lakh * 10)|int }}" data-suffix="" data-format="tenth" data-unit="L km">
+                    <p class="metric-value"><span class="metric-num">0</span><span class="metric-unit">L km</span></p>
+                    <p class="metric-label">Kilometres logged</p>
+                </article>
+                <article class="metric" data-count="{{ (rac.revenue_cr * 10)|int }}" data-format="tenth" data-prefix="₹" data-unit="Cr+">
+                    <p class="metric-value"><span class="metric-prefix">₹</span><span class="metric-num">0</span><span class="metric-unit">Cr+</span></p>
+                    <p class="metric-label">Duty value recorded</p>
+                </article>
+                {% else %}
                 <article class="metric" data-count="15" data-suffix="+">
                     <p class="metric-value"><span class="metric-num">0</span><span class="metric-plus">+</span></p>
                     <p class="metric-label">Corporate accounts</p>
@@ -22,6 +37,7 @@
                     <p class="metric-value"><span class="metric-num">0</span></p>
                     <p class="metric-label">Cabs on the register</p>
                 </article>
+                {% endif %}
                 <article class="metric" data-count="6">
                     <p class="metric-value"><span class="metric-num">0</span></p>
                     <p class="metric-label">City corridors</p>
@@ -61,6 +77,7 @@
         </div>
     </div>
 </section>
+{% include 'rac_insights.html' %}
 <section class="band band-blue milestones" data-journey>
     <div class="wrap">
         <h2 class="section-title center">Journey</h2>
@@ -78,15 +95,9 @@
                 <p>Dzire, Innova Crysta, executive SUVs, and electric sedans on the same roster.</p>
             </article>
             <article class="journey-slide">
-                <h3>Today</h3>
-                <p>15+ corporate accounts. GPS on authorised duties. Two lines, through the night.</p>
+                <h3>2026</h3>
+                <p>{% if rac %}{{ '{:,}'.format(rac.trips) }} duties logged through November — the same desk still answering at night.{% else %}The same desk still answers at night for airport cars and shift exceptions.{% endif %}</p>
             </article>
-        </div>
-        <div class="journey-steps" role="tablist">
-            <button type="button" class="is-active" role="tab">2017</button>
-            <button type="button" role="tab">Routes</button>
-            <button type="button" role="tab">Fleet</button>
-            <button type="button" role="tab">Today</button>
         </div>
     </div>
 </section>

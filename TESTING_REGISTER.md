@@ -1,6 +1,6 @@
 # Testing Register
 
-Updated: 2026-11-29
+Updated: 2026-12-02
 
 ## Historical evidence in repository reports
 
@@ -35,7 +35,8 @@ Updated: 2026-11-29
 | Dart analyzer | Passed; no issues found | Full `driver_app` analysis after fixing supervisor context guards and nullable map entries |
 | ETS browser forms | Passed in headless Chrome | Actual markup and JS with synthetic API responses. Checked partial-month entry, explicit cost allocation and disabled writes when 022 is absent. |
 | Round-trip payout review | Passed in Chrome, service tests and on local PostgreSQL | The populated workflow rejected an automatic quote and unconfirmed manual payout, then accepted a reviewed amount and recorded payment. |
-| Physical Android device acceptance | Pending | No physical device appeared in ADB. The emulator supplied synthetic coordinates. Actual foreground sensor capture, Android location prompts and the on-road trip still require a handset. |
+| Physical Android driver workflow | Passed on Motorola edge 60 pro, Android 16, on 2 December 2026 | Installed the delivered SMT Mobile 1.0.0 debug APK. The driver signed in, received and accepted a test duty, granted foreground location access, started the trip and completed it on the phone. The local database recorded three real GPS samples. While the test API returned HTTP 503 for GPS uploads, one event stayed on the phone. After recovery its UUID appeared exactly once in PostgreSQL and the queue emptied. A ₹1 test payout reconciled with company settlement and the 48-hour deadline. The phone displayed the paid entry after tapping Retry. |
+| Physical field-test limits | Open | The handset was stationary. Moving-route accuracy and actual Wi-Fi or cellular loss remain open. Supervisor sign-in opened on the phone. Authenticated supervisor actions were verified previously on the emulator. |
 | Real WhatsApp/email/Zoho delivery | Not tested | No real external messages were sent |
 
 `pytest` is not installed in the configured Python runtime. Repository tests use `unittest`; no package was installed.

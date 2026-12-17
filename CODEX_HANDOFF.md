@@ -17,7 +17,7 @@ This update supersedes stale status statements below where they conflict.
 - The owner has approved these operating rules: GPS trail distance is payable; low-quality or missing GPS blocks km-rate quotes; a documented manual amount is allowed; the payout SLA is 48 elapsed hours from trip completion and displays in `Asia/Kolkata`; mobile tracking is foreground-only with offline buffering; initial outstation scope is public request plus staff-entered manual quote, with no automatic pricing or payment collection.
 - Staff review round-trip GPS evidence on the supervisor website and enter a manual amount and reason. The backend records the reviewer and blocks automated km/hour pricing and payment of unreviewed pending round trips. Staff can mark a legacy booking as a round trip during payout entry.
 - Current code changes cover GPS quality and payout consistency, foreground queueing, retry-safe client booking requests, OTP request serialization, an ETS dashboard aggregate correction, legacy outstation requests/quotes, and removal of a dormant default RAC admin seed. They are not deployed and no real message was sent.
-- Passed 38 focused Python tests, 10 isolated Flask tests, read-only PostgreSQL staff queries and 16 Flutter tests. Dart analysis was clean. Chrome verified the outstation request through persisted staff quote on local Flask and exercised ETS forms with mocked responses. The debug APK opened both sign-in screens on a Pixel 7 emulator. The disposable application fixture passed 28 PostgreSQL tests across five suites, including client cancellation, GPS replay, payment reconciliation and ETS posting. An instrumented Pixel 7 emulator run used the mobile client to assign, start, disconnect, recover buffered samples and settle a trip. Physical GPS capture remains open.
+- Passed 38 focused Python tests, 10 isolated Flask tests, read-only PostgreSQL staff queries and 16 Flutter tests. Dart analysis was clean. Chrome verified the outstation request through persisted staff quote on local Flask and exercised ETS forms with mocked responses. The debug APK opened both sign-in screens on a Pixel 7 emulator. The disposable application fixture passed 28 PostgreSQL tests across five suites, including client cancellation, GPS replay, payment reconciliation and ETS posting. An instrumented Pixel 7 emulator run used the mobile client to assign, start, disconnect, recover buffered samples and settle a trip. The Motorola edge 60 pro subsequently passed foreground sensor capture, buffered retry and the driver trip through payout display. Moving-route GPS accuracy remains open.
 - The monthly ETS report shows agreed terms, vehicle use and shared costs. Staff enter actual amounts for partial months and allocate costs explicitly. Migration 022 provides storage for those entries and allocations.
 - The local PostgreSQL operator applied 021 and 022 after restoring the backup and comparing all 42 public table counts. The application role verified the resulting GPS and ETS objects. [Migration evidence](DATABASE_MIGRATION_STATUS.md)
 
@@ -239,12 +239,12 @@ Do not store emulator login credentials in this handoff. Use a disposable test i
 
 | Priority | Item | Notes |
 |----------|------|-------|
-| High | Complete physical handset acceptance | Verify foreground GPS and offline recovery on a real Android device |
+| High | Complete moving-route handset acceptance | Check distance accuracy and actual network loss on a moving route |
 | High | Verify migration effects on `smt_dev` only if separately authorized | 018/019/020 were checked only on disposable `smt_revision8_test`; production not accessed |
 | High | Use the verified disposable configuration for authenticated suites | Its configured application owner passed the workflow tests without reseeding existing identities |
 | High | Production PostgreSQL cutover plan + owner approval | See `PRODUCTION_READINESS.md` — **not authorized yet** |
 | Verified | Client request idempotency | Concurrent identical requests returned the same booking on PostgreSQL |
-| Medium | Physical device and full screen-by-screen acceptance | The emulator verified the authenticated mobile service flow with synthetic GPS points. Measure sensor capture and exercise the complete UI on a handset. |
+| Medium | Physical device and full screen-by-screen acceptance | The emulator verified the authenticated mobile service flow with synthetic GPS points. Stationary driver acceptance passed on Motorola. Authenticated supervisor screens still need a handset walkthrough. |
 | Medium | Release APK rebuild when Gradle network OK | Offline debug APK path used previously |
 | Medium | WhatsApp bridge always-on for real OTP | Default `WA_BRIDGE_URL=http://127.0.0.1:3100` |
 | Low | SMS OTP provider | Explicitly not configured |
@@ -441,7 +441,7 @@ Master Prompt 10 acceptance: **Conclusion B** — development-complete for scope
 
 ## 14. Remaining acceptance and release tasks
 
-1. Exercise an authenticated trip on a physical Android phone, including foreground capture, loss of connectivity, GPS replay and settlement.
+1. Verify moving-route accuracy, actual Wi-Fi or cellular loss and the supervisor screens on a physical phone. The stationary driver test passed.
 2. Build and verify the release APK with the intended API endpoint and the owner's release signing identity.
 3. Review production readiness with the owner. Any work on `smt_dev`, external messaging or production requires separate authorization.
 
@@ -449,4 +449,4 @@ Master Prompt 10 acceptance: **Conclusion B** — development-complete for scope
 
 ## 15. One-paragraph elevator summary
 
-Shree Maruthi Travels is migrating from a Flask + SQLite/RAC/Zoho stack toward a **shared PostgreSQL operations register** powering three clients: the **Supervisor website**, a **corporate Client portal**, and a **single Flutter Android APK** with Driver and Supervisor modes. Earlier releases exercised booking, assignment, trip completion, finance and notifications on a disposable database. Local `smt_revision8_test` now includes 021 and 022. Populated tests exercised GPS replay, paid settlement and monthly ETS posting. Physical Android GPS acceptance remains open. The current state of `smt_dev` and production is unverified.
+Shree Maruthi Travels is migrating from a Flask + SQLite/RAC/Zoho stack toward a **shared PostgreSQL operations register** powering three clients: the **Supervisor website**, a **corporate Client portal**, and a **single Flutter Android APK** with Driver and Supervisor modes. Earlier releases exercised booking, assignment, trip completion, finance and notifications on a disposable database. Local `smt_revision8_test` now includes 021 and 022. Populated tests exercised GPS replay, paid settlement and monthly ETS posting. Stationary handset GPS and retry passed. Moving-route acceptance remains open. The current state of `smt_dev` and production is unverified.

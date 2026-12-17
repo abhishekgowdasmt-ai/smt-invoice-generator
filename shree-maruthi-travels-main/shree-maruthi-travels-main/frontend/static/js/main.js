@@ -112,7 +112,15 @@ function initMetrics() {
             root.classList.add('is-in');
             cards.forEach((card) => {
                 const el = card.querySelector('.metric-num');
+                if (!el) return;
                 const target = Number(card.dataset.count) || 0;
+                const format = card.dataset.format || '';
+                const render = (raw) => {
+                    if (format === 'tenth') {
+                        return (Math.round(raw) / 10).toFixed(1);
+                    }
+                    return String(Math.round(raw));
+                };
                 const speed = 1500;
                 const step = 100;
                 const loops = Math.max(1, Math.ceil(speed / step));
@@ -123,10 +131,10 @@ function initMetrics() {
                     n += 1;
                     value += increment;
                     if (n >= loops) {
-                        el.textContent = String(target);
+                        el.textContent = render(target);
                         window.clearInterval(timer);
                     } else {
-                        el.textContent = String(Math.round(value));
+                        el.textContent = render(value);
                     }
                 }, step);
             });

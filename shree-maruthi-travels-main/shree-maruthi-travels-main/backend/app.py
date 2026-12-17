@@ -2450,13 +2450,63 @@ def owned_fleet():
     return cards
 
 
+def load_rac_public_insights():
+    """Aggregated Jan–Nov 2026 duty-sheet stats for the public website."""
+    path = os.path.join(base_dir, 'data', 'rac_public_insights.json')
+    try:
+        with open(path, encoding='utf-8') as handle:
+            import json
+
+            data = json.load(handle)
+    except (OSError, ValueError, TypeError):
+        return None
+    if not isinstance(data, dict) or not data.get('totals'):
+        return None
+    totals = data.get('totals') or {}
+    monthly = [row for row in (data.get('monthly') or []) if isinstance(row, dict)]
+    max_trips = max((int(row.get('trips') or 0) for row in monthly), default=1) or 1
+    for row in monthly:
+        trips = int(row.get('trips') or 0)
+        row['bar_pct'] = max(4, int(round(100.0 * trips / max_trips))) if trips else 0
+    cab_mix = [row for row in (data.get('cab_mix') or []) if isinstance(row, dict)]
+    cab_total = sum(int(row.get('count') or 0) for row in cab_mix) or 1
+    for row in cab_mix:
+        count = int(row.get('count') or 0)
+        row['pct'] = int(round(100.0 * count / cab_total))
+    areas = [row for row in (data.get('top_start_areas') or []) if isinstance(row, dict)]
+    area_total = sum(int(row.get('count') or 0) for row in areas) or 1
+    for row in areas:
+        count = int(row.get('count') or 0)
+        row['pct'] = max(6, int(round(100.0 * count / area_total)))
+    data['monthly'] = monthly
+    data['cab_mix'] = cab_mix
+    data['top_start_areas'] = areas
+    # Public display helpers (rounded, no raw ledger dump).
+    trips = int(totals.get('trips') or 0)
+    km = int(totals.get('km') or 0)
+    revenue = int(totals.get('revenue_inr') or 0)
+    data['display'] = {
+        'trips': trips,
+        'km_lakh': round(km / 100000.0, 1) if km else 0,
+        'revenue_cr': round(revenue / 10000000.0, 1) if revenue else 0,
+        'avg_km': totals.get('avg_km_per_trip') or 0,
+        'peak_month': totals.get('peak_month') or '',
+        'peak_month_trips': int(totals.get('peak_month_trips') or 0),
+    }
+    return data
+
+
 @app.context_processor
 def inject_fleet_cards():
     try:
         cards = owned_fleet()
     except Exception:
         cards = []
-    return {'fleet_cards': cards}
+    try:
+        rac_insights = load_rac_public_insights()
+    except Exception:
+        rac_insights = None
+    return {'fleet_cards': cards, 'rac_insights': rac_insights}
 
 
 @app.route('/')
