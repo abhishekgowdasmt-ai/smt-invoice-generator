@@ -2417,37 +2417,78 @@ init_db()
 FLEET_IMAGES = {
     'Maruti Suzuki Dzire': 'images/dzire_sedan.png',
     'Toyota Innova Crysta': 'images/innova_crysta.png',
+    'Toyota Innova Hycross': 'images/executive_suv.png',
+    'Maruti Suzuki Ertiga': 'images/standard_hatchback.png',
     'Tata Tigor EV': 'images/tigor_ev.png',
     'BYD e6 EV': 'images/premium_sedan.png',
     'Force Urbania TT': 'images/urbania_tt.png',
 }
 
+# Owner-confirmed owned fleet for public capacity (not the sample SQLite seed).
+OWNED_FLEET_SHOWCASE = [
+    {
+        'model': 'Maruti Suzuki Dzire',
+        'owned': 30,
+        'capacity': 4,
+        'fuel_type': 'Petrol',
+        'status': 'Active',
+        'tagline': 'Daily staff sedan',
+        'image': 'images/dzire_sedan.png',
+    },
+    {
+        'model': 'Tata Tigor EV',
+        'owned': 15,
+        'capacity': 4,
+        'fuel_type': 'EV',
+        'status': 'Active',
+        'tagline': 'Electric commute cars',
+        'image': 'images/tigor_ev.png',
+    },
+    {
+        'model': 'Maruti Suzuki Ertiga',
+        'owned': 11,
+        'capacity': 6,
+        'fuel_type': 'Petrol',
+        'status': 'Active',
+        'tagline': 'Team and guest MPV',
+        'image': 'images/standard_hatchback.png',
+    },
+    {
+        'model': 'Toyota Innova Hycross',
+        'owned': 8,
+        'capacity': 7,
+        'fuel_type': 'Hybrid',
+        'status': 'Active',
+        'tagline': 'Executive hybrid MPV',
+        'image': 'images/executive_suv.png',
+    },
+    {
+        'model': 'Toyota Innova Crysta',
+        'owned': 1,
+        'capacity': 7,
+        'fuel_type': 'Diesel',
+        'status': 'Active',
+        'tagline': 'Executive diesel MPV',
+        'image': 'images/innova_crysta.png',
+    },
+]
+
 
 def owned_fleet():
-    """Cab counts from the cabs register, grouped by the model SMT owns."""
-    conn = get_db_connection()
-    try:
-        rows = conn.execute(
-            '''
-            SELECT model, capacity, fuel_type, status, COUNT(*) AS owned
-            FROM cabs
-            GROUP BY model, capacity, fuel_type, status
-            ORDER BY model
-            '''
-        ).fetchall()
-    finally:
-        conn.close()
-    cards = []
-    for row in rows:
-        cards.append({
-            'model': row['model'],
-            'capacity': row['capacity'],
-            'fuel_type': row['fuel_type'],
-            'status': row['status'],
-            'owned': row['owned'],
-            'image': FLEET_IMAGES.get(row['model'], 'images/dzire_sedan.png'),
-        })
-    return cards
+    """Public owned-fleet capacity cards for the website."""
+    return [dict(card) for card in OWNED_FLEET_SHOWCASE]
+
+
+def owned_fleet_totals():
+    cards = owned_fleet()
+    total = sum(int(card.get('owned') or 0) for card in cards)
+    ev = sum(int(card.get('owned') or 0) for card in cards if 'EV' in (card.get('fuel_type') or '').upper())
+    innova = sum(
+        int(card.get('owned') or 0)
+        for card in cards
+        if 'INNOVA' in (card.get('model') or '').upper()
+    )
+    return {'cabs': total, 'ev': ev, 'innova': innova, 'models': len(cards)}
 
 
 def load_rac_public_insights():
@@ -2500,13 +2541,19 @@ def load_rac_public_insights():
 def inject_fleet_cards():
     try:
         cards = owned_fleet()
+        fleet_totals = owned_fleet_totals()
     except Exception:
         cards = []
+        fleet_totals = {'cabs': 0, 'ev': 0, 'innova': 0, 'models': 0}
     try:
         rac_insights = load_rac_public_insights()
     except Exception:
         rac_insights = None
-    return {'fleet_cards': cards, 'rac_insights': rac_insights}
+    return {
+        'fleet_cards': cards,
+        'fleet_totals': fleet_totals,
+        'rac_insights': rac_insights,
+    }
 
 
 @app.route('/')

@@ -101,8 +101,34 @@ function openQuote(kind) {
     return true;
 }
 
+function animateCount(el, target, format) {
+    if (!el) return;
+    const render = (raw) => {
+        if (format === 'tenth') {
+            return (Math.round(raw) / 10).toFixed(1);
+        }
+        return String(Math.round(raw));
+    };
+    const speed = 1500;
+    const step = 100;
+    const loops = Math.max(1, Math.ceil(speed / step));
+    const increment = target / loops;
+    let value = 0;
+    let n = 0;
+    const timer = window.setInterval(() => {
+        n += 1;
+        value += increment;
+        if (n >= loops) {
+            el.textContent = render(target);
+            window.clearInterval(timer);
+        } else {
+            el.textContent = render(value);
+        }
+    }, step);
+}
+
 function initMetrics() {
-    document.querySelectorAll('.metrics').forEach((root) => {
+    document.querySelectorAll('.metrics, .capacity').forEach((root) => {
         const cards = [...root.querySelectorAll('[data-count]')];
         if (!cards.length) return;
         let played = false;
@@ -111,32 +137,10 @@ function initMetrics() {
             played = true;
             root.classList.add('is-in');
             cards.forEach((card) => {
-                const el = card.querySelector('.metric-num');
-                if (!el) return;
+                const el = card.querySelector('.metric-num') || (card.classList.contains('metric-num') ? card : null);
                 const target = Number(card.dataset.count) || 0;
                 const format = card.dataset.format || '';
-                const render = (raw) => {
-                    if (format === 'tenth') {
-                        return (Math.round(raw) / 10).toFixed(1);
-                    }
-                    return String(Math.round(raw));
-                };
-                const speed = 1500;
-                const step = 100;
-                const loops = Math.max(1, Math.ceil(speed / step));
-                const increment = target / loops;
-                let value = 0;
-                let n = 0;
-                const timer = window.setInterval(() => {
-                    n += 1;
-                    value += increment;
-                    if (n >= loops) {
-                        el.textContent = render(target);
-                        window.clearInterval(timer);
-                    } else {
-                        el.textContent = render(value);
-                    }
-                }, step);
+                animateCount(el, target, format);
             });
         };
         if (!('IntersectionObserver' in window)) {
@@ -148,7 +152,7 @@ function initMetrics() {
                 play();
                 observer.disconnect();
             }
-        }, { threshold: 0.35 });
+        }, { threshold: 0.25 });
         observer.observe(root);
     });
 }

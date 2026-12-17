@@ -11,7 +11,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@200;400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/site.css') }}?v=6">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/site.css') }}?v=8">
 </head>
 <body class="site">
     {% include 'header.html' %}
@@ -24,8 +24,8 @@
         </section>
         <section class="band band-gray">
             <div class="wrap">
-                <h2 class="section-title center">A vehicle for the duty</h2>
-                <p class="lede">Each card is a model in the SMT register, with the number of cabs owned.</p>
+                <h2 class="section-title center">Owned capacity</h2>
+                <p class="lede">{{ fleet_totals.cabs }} SMT-owned cabs: 30 Dzire, 15 Tigor EV, 11 Ertiga, 8 Innova Hycross, 1 Innova Crysta.</p>
                 <div class="slide-box" data-slide-box data-per="3">
                     <button class="slide-nav prev" type="button" aria-label="Previous cabs">‹</button>
                     <div class="slide-window">

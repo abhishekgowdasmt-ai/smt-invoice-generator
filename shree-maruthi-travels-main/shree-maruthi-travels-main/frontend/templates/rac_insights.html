@@ -1,20 +1,20 @@
 {% if rac_insights and rac_insights.display %}
-<section class="ops-insights" id="ops-insights" aria-label="Duty sheet insights for January to November 2026">
+<section class="ops-insights" id="ops-insights" aria-label="On-call booking history for January to November 2026">
     <div class="wrap">
         <div class="ops-insights-head">
-            <p class="ops-kicker">{{ rac_insights.period_label }}</p>
-            <h2 class="section-title">{{ rac_insights.public_blurb.headline }}</h2>
-            <p class="lede">{{ rac_insights.public_blurb.summary }}</p>
+            <p class="ops-kicker">On-call booking history · {{ rac_insights.period_label }}</p>
+            <h2 class="section-title">Our RAC duties, already delivered</h2>
+            <p class="lede">This is SMT’s on-call / RAC duty history from January through November 2026 — real staff-transport work logged on our desk: trips completed, kilometres run, cab mix, and the corridors we start from most often.</p>
         </div>
 
         <div class="ops-highlights">
             <article>
                 <p class="ops-num">{{ '{:,}'.format(rac_insights.display.trips) }}</p>
-                <p class="ops-label">Completed duties logged</p>
+                <p class="ops-label">On-call duties completed</p>
             </article>
             <article>
                 <p class="ops-num">{{ rac_insights.display.km_lakh }}L<span class="ops-unit"> km</span></p>
-                <p class="ops-label">Distance across the city</p>
+                <p class="ops-label">Distance across Bengaluru</p>
             </article>
             <article>
                 <p class="ops-num">₹{{ rac_insights.display.revenue_cr }}Cr+</p>
@@ -28,9 +28,9 @@
 
         <div class="ops-panels">
             <article class="ops-panel">
-                <h3>Trips by month</h3>
+                <h3>Duties by month</h3>
                 <p class="ops-note">Peak month: {{ rac_insights.display.peak_month }} ({{ '{:,}'.format(rac_insights.display.peak_month_trips) }} duties)</p>
-                <ul class="ops-bars" aria-label="Monthly trip counts">
+                <ul class="ops-bars" aria-label="Monthly on-call duty counts">
                     {% for row in rac_insights.monthly %}
                     <li>
                         <span class="ops-bar-label">{{ row.month }}</span>
@@ -44,8 +44,8 @@
             </article>
 
             <article class="ops-panel">
-                <h3>Cab mix</h3>
-                <p class="ops-note">Share of logged duties by vehicle class</p>
+                <h3>Cab mix on those duties</h3>
+                <p class="ops-note">Share of logged on-call trips by vehicle class</p>
                 <ul class="ops-mix">
                     {% for row in rac_insights.cab_mix %}
                     <li>
@@ -62,7 +62,7 @@
             </article>
 
             <article class="ops-panel">
-                <h3>Where duties start</h3>
+                <h3>Where duties started</h3>
                 <p class="ops-note">Most frequent planned start corridors</p>
                 <ul class="ops-areas">
                     {% for row in rac_insights.top_start_areas %}
@@ -78,7 +78,7 @@
             </article>
         </div>
 
-        <p class="ops-footnote">Source: SMT RAC duty workbook for January–November 2026. Aggregates only — no passenger or driver identities are shown.</p>
+        <p class="ops-footnote">Source: SMT RAC XL duty workbook (Jan–Nov 2026). Public aggregates only — no passenger or driver identities are shown.</p>
     </div>
 </section>
 {% endif %}

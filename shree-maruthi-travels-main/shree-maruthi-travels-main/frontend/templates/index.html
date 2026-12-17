@@ -11,18 +11,16 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@200;400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/site.css') }}?v=7">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/site.css') }}?v=8">
 </head>
 <body class="site">
     {% include 'header.html' %}
     <main id="main">
         <section class="hero" id="home" aria-label="Shree Maruthi Travels">
             <div class="hero-track" id="hero-track">
-                <div class="hero-slide" style="background-image: url('{{ url_for('static', filename='images/commuter_bus.png') }}')"></div>
                 <div class="hero-slide" style="background-image: url('{{ url_for('static', filename='images/innova_crysta.png') }}')"></div>
+                <div class="hero-slide" style="background-image: url('{{ url_for('static', filename='images/executive_suv.png') }}')"></div>
                 <div class="hero-slide" style="background-image: url('{{ url_for('static', filename='images/dzire_sedan.png') }}')"></div>
-                <div class="hero-slide" style="background-image: url('{{ url_for('static', filename='images/tigor_ev.png') }}')"></div>
-                <div class="hero-slide" style="background-image: url('{{ url_for('static', filename='images/urbania_tt.png') }}')"></div>
             </div>
             <div class="hero-shade"></div>
             <div class="hero-copy">
@@ -37,6 +35,34 @@
             <button class="hero-arrow prev" id="hero-prev" type="button" aria-label="Previous slide">‹</button>
             <button class="hero-arrow next" id="hero-next" type="button" aria-label="Next slide">›</button>
         </section>
+
+        <section class="capacity" id="owned-fleet" aria-label="Owned fleet capacity">
+            <div class="wrap">
+                <div class="capacity-head">
+                    <p class="ops-kicker">Owned fleet</p>
+                    <h2 class="section-title">Capacity clients can plan around</h2>
+                    <p class="lede">SMT-owned cars on the Bengaluru roster — not marketplace listings. {{ fleet_totals.cabs }} vehicles across {{ fleet_totals.models }} models, including {{ fleet_totals.ev }} electric Tigor EVs and {{ fleet_totals.innova }} Innova MPVs.</p>
+                </div>
+                <div class="capacity-total">
+                    <p class="capacity-total-num" data-count="{{ fleet_totals.cabs }}"><span class="metric-num">0</span></p>
+                    <p class="capacity-total-label">Owned cabs ready for staff transport</p>
+                </div>
+                <div class="capacity-grid">
+                    {% for card in fleet_cards %}
+                    <article class="capacity-card">
+                        <img src="{{ url_for('static', filename=card.image) }}" alt="{{ card.model }}">
+                        <div>
+                            <p class="capacity-count" data-count="{{ card.owned }}"><span class="metric-num">0</span></p>
+                            <h3>{{ card.model }}</h3>
+                            <p>{{ card.tagline }} · {{ card.capacity }} seats · {{ card.fuel_type }}</p>
+                        </div>
+                    </article>
+                    {% endfor %}
+                </div>
+            </div>
+        </section>
+
+        {% include 'rac_insights.html' %}
 
         <section class="feature-row">
             <article class="feature">
@@ -96,7 +122,7 @@
                     <div class="slide-window">
                 <div class="service-grid slide-track">
                     <article class="service-card">
-                        <img src="{{ url_for('static', filename='images/commuter_bus.png') }}" alt="Employee shuttle">
+                        <img src="{{ url_for('static', filename='images/dzire_sedan.png') }}" alt="Employee sedan">
                         <div>
                             <h3>Employee transportation</h3>
                             <p>Shift pickups, fixed routes, and a live desk for IT parks across Bengaluru.</p>
