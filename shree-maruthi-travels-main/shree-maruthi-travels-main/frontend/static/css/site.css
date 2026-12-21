@@ -615,6 +615,39 @@ button.more { border: 0; cursor: pointer; }
     text-align: center;
 }
 
+.ets-insights { background: var(--paper); }
+.ets-insights .ops-bars li { grid-template-columns: 54px 1fr 48px; }
+.ets-clients {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 1rem;
+    margin-bottom: 2rem;
+}
+.ets-client {
+    background: var(--white);
+    border: 1px solid var(--line);
+    padding: 1.2rem 1.15rem 1.3rem;
+}
+.ets-client h3 {
+    margin: 0 0 0.7rem;
+    font-size: 20px;
+}
+.ets-client-metric {
+    margin: 0;
+    color: var(--blue);
+    font-size: 28px;
+    font-weight: 800;
+    line-height: 1.15;
+}
+.ets-client p:last-child {
+    margin: 0.7rem 0 0;
+    color: var(--muted);
+    font-size: 13px;
+    line-height: 1.5;
+}
+.ets-campus-mix { margin-top: 1.2rem; }
+.ets-tcs-note { margin: 1rem 0 0; }
+
 @keyframes metric-rise {
     from { opacity: 0; transform: translate3d(0, 100%, 0); }
     to { opacity: 1; transform: none; }
@@ -1121,6 +1154,7 @@ textarea.form-control-custom { min-height: 96px; resize: vertical; }
     .metrics-title { font-size: 32px; }
     .ops-highlights { grid-template-columns: 1fr 1fr; }
     .ops-panels { grid-template-columns: 1fr; }
+    .ets-clients { grid-template-columns: 1fr; }
     .capacity-grid { grid-template-columns: 1fr 1fr; }
     .capacity-card img { height: 150px; }
     .journey-steps { grid-template-columns: 1fr 1fr; row-gap: 1rem; }

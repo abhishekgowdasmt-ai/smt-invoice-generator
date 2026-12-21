@@ -11,7 +11,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@200;400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/site.css') }}?v=6">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/site.css') }}?v=9">
 </head>
 <body class="site">
     {% include 'header.html' %}
@@ -25,13 +25,13 @@
         <section class="band band-gray">
             <div class="wrap">
                 <h2 class="section-title center">How companies use SMT</h2>
-                <p class="lede">Employee transportation across Whitefield, Electronic City, Manyata Tech Park, Outer Ring Road, Hebbal, and Koramangala, plus Kempegowda airport and outstation trips.</p>
+                <p class="lede">Employee transportation across Whitefield, Electronic City, Manyata Tech Park, Outer Ring Road, Hebbal, and Koramangala, plus campus packages, trip billing, km billing, Kempegowda airport, and outstation trips.</p>
                 <div class="service-grid">
                     <article class="service-card">
                         <img src="{{ url_for('static', filename='images/dzire_sedan.png') }}" alt="Employee sedan">
                         <div>
                             <h3>Employee transportation</h3>
-                            <p>Dedicated shuttles, shift pickups, and a desk that tracks the route. Billing stays on the company account.</p>
+                            <p>Dedicated shuttles, shift pickups, and a desk that tracks the route. Monthly packages, per-trip billing, and per-km billing all stay on the company account.</p>
                             <a class="more" href="/#quote">Get a quote</a>
                         </div>
                     </article>
@@ -78,6 +78,7 @@
                 </div>
             </div>
         </section>
+        {% include 'ets_insights.html' %}
         <section class="cta">
             <h2>Send the routes and the shift times</h2>
             <p>The desk will reply with a vehicle plan. Corporate contracts and one-off cars both start from the quote form.</p>

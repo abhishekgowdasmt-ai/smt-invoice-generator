@@ -7,4 +7,5 @@ Attendance-App-main/
 **/venv/
 **/database.db
 *.pyc
+*.xlsx
 

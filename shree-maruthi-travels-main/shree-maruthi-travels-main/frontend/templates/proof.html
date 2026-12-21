@@ -1,4 +1,5 @@
 {% set rac = rac_insights.display if rac_insights and rac_insights.display else none %}
+{% set ets = ets_insights.display if ets_insights and ets_insights.display else none %}
 <section class="metrics" id="metrics">
     <div class="wrap metrics-layout">
         <div class="metrics-copy">
@@ -33,6 +34,16 @@
                 <article class="metric" data-count="6">
                     <p class="metric-value"><span class="metric-num">0</span></p>
                     <p class="metric-label">City corridors</p>
+                </article>
+                {% endif %}
+                {% if ets %}
+                <article class="metric" data-count="{{ ets.amazon_vehicle_months }}">
+                    <p class="metric-value"><span class="metric-num">0</span></p>
+                    <p class="metric-label">Amazon ETS vehicle-months</p>
+                </article>
+                <article class="metric" data-count="{{ ets.parexel_trips }}">
+                    <p class="metric-value"><span class="metric-num">0</span></p>
+                    <p class="metric-label">PAREXEL ETS trips</p>
                 </article>
                 {% endif %}
                 <article class="metric" data-count="2">
@@ -84,7 +95,7 @@
             </article>
             <article class="journey-slide">
                 <h3>2026</h3>
-                <p>{% if rac %}{{ '{:,}'.format(rac.trips) }} on-call RAC duties logged through November — the same desk still answering at night.{% else %}The same desk still answers at night for airport cars and shift exceptions.{% endif %}</p>
+                <p>{% if rac and ets %}{{ '{:,}'.format(rac.trips) }} on-call RAC duties through November, plus Amazon, PAREXEL, and TCS employee transport on the same desk.{% elif rac %}{{ '{:,}'.format(rac.trips) }} on-call RAC duties logged through November — the same desk still answering at night.{% else %}The same desk still answers at night for airport cars and shift exceptions.{% endif %}</p>
             </article>
         </div>
     </div>

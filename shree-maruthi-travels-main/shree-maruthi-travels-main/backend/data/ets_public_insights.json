@@ -1,0 +1,437 @@
+{
+  "period_label": "Jan 25 \u2013 Oct 26",
+  "generated_at": "2026-12-21T12:21:50",
+  "sources": [
+    "Amazon campus ETS workbook",
+    "PAREXEL trip workbook",
+    "TCS km billing workbook"
+  ],
+  "totals": {
+    "corporate_accounts": 3,
+    "amazon_vehicle_months": 288,
+    "amazon_vehicle_months_2025": 134,
+    "amazon_vehicle_months_2026": 154,
+    "amazon_vehicles": 60,
+    "amazon_working_days": 5187,
+    "amazon_working_days_2026": 2785,
+    "amazon_extra_sedan_days": 148,
+    "amazon_months": 22,
+    "amazon_months_2026": 10,
+    "amazon_peak_month": "Sep 26",
+    "amazon_peak_vehicles": 26,
+    "parexel_trips": 879,
+    "parexel_escort_trips": 181,
+    "parexel_vehicles": 20,
+    "parexel_months": 5,
+    "parexel_peak_month": "May 26",
+    "parexel_peak_trips": 264,
+    "tcs_km": 6194,
+    "tcs_working_days": 46,
+    "tcs_vehicles": 5,
+    "tcs_months": 2,
+    "tcs_rate_inr": 15,
+    "ets_vehicles": 82
+  },
+  "amazon_monthly": [
+    {
+      "label": "Jan 25",
+      "year": 2025,
+      "month": 1,
+      "packages": 9,
+      "vehicles": 9,
+      "working_days": 170,
+      "bar_pct": 35
+    },
+    {
+      "label": "Feb 25",
+      "year": 2025,
+      "month": 2,
+      "packages": 15,
+      "vehicles": 15,
+      "working_days": 199,
+      "bar_pct": 58
+    },
+    {
+      "label": "Mar 25",
+      "year": 2025,
+      "month": 3,
+      "packages": 12,
+      "vehicles": 12,
+      "working_days": 236,
+      "bar_pct": 46
+    },
+    {
+      "label": "Apr 25",
+      "year": 2025,
+      "month": 4,
+      "packages": 12,
+      "vehicles": 12,
+      "working_days": 220,
+      "bar_pct": 46
+    },
+    {
+      "label": "May 25",
+      "year": 2025,
+      "month": 5,
+      "packages": 10,
+      "vehicles": 10,
+      "working_days": 172,
+      "bar_pct": 38
+    },
+    {
+      "label": "Jun 25",
+      "year": 2025,
+      "month": 6,
+      "packages": 10,
+      "vehicles": 10,
+      "working_days": 180,
+      "bar_pct": 38
+    },
+    {
+      "label": "Jul 25",
+      "year": 2025,
+      "month": 7,
+      "packages": 11,
+      "vehicles": 11,
+      "working_days": 224,
+      "bar_pct": 42
+    },
+    {
+      "label": "Aug 25",
+      "year": 2025,
+      "month": 8,
+      "packages": 12,
+      "vehicles": 12,
+      "working_days": 233,
+      "bar_pct": 46
+    },
+    {
+      "label": "Sep 25",
+      "year": 2025,
+      "month": 9,
+      "packages": 11,
+      "vehicles": 11,
+      "working_days": 198,
+      "bar_pct": 42
+    },
+    {
+      "label": "Oct 25",
+      "year": 2025,
+      "month": 10,
+      "packages": 10,
+      "vehicles": 10,
+      "working_days": 184,
+      "bar_pct": 38
+    },
+    {
+      "label": "Nov 25",
+      "year": 2025,
+      "month": 11,
+      "packages": 11,
+      "vehicles": 11,
+      "working_days": 170,
+      "bar_pct": 42
+    },
+    {
+      "label": "Dec 25",
+      "year": 2025,
+      "month": 12,
+      "packages": 11,
+      "vehicles": 11,
+      "working_days": 216,
+      "bar_pct": 42
+    },
+    {
+      "label": "Jan 26",
+      "year": 2026,
+      "month": 1,
+      "packages": 13,
+      "vehicles": 13,
+      "working_days": 231,
+      "bar_pct": 50
+    },
+    {
+      "label": "Feb 26",
+      "year": 2026,
+      "month": 2,
+      "packages": 13,
+      "vehicles": 13,
+      "working_days": 237,
+      "bar_pct": 50
+    },
+    {
+      "label": "Mar 26",
+      "year": 2026,
+      "month": 3,
+      "packages": 12,
+      "vehicles": 12,
+      "working_days": 261,
+      "bar_pct": 46
+    },
+    {
+      "label": "Apr 26",
+      "year": 2026,
+      "month": 4,
+      "packages": 15,
+      "vehicles": 15,
+      "working_days": 250,
+      "bar_pct": 58
+    },
+    {
+      "label": "May 26",
+      "year": 2026,
+      "month": 5,
+      "packages": 14,
+      "vehicles": 14,
+      "working_days": 286,
+      "bar_pct": 54
+    },
+    {
+      "label": "Jun 26",
+      "year": 2026,
+      "month": 6,
+      "packages": 20,
+      "vehicles": 20,
+      "working_days": 335,
+      "bar_pct": 77
+    },
+    {
+      "label": "Jul 26",
+      "year": 2026,
+      "month": 7,
+      "packages": 19,
+      "vehicles": 19,
+      "working_days": 391,
+      "bar_pct": 73
+    },
+    {
+      "label": "Aug 26",
+      "year": 2026,
+      "month": 8,
+      "packages": 19,
+      "vehicles": 19,
+      "working_days": 330,
+      "bar_pct": 73
+    },
+    {
+      "label": "Sep 26",
+      "year": 2026,
+      "month": 9,
+      "packages": 26,
+      "vehicles": 26,
+      "working_days": 409,
+      "bar_pct": 100
+    },
+    {
+      "label": "Oct 26",
+      "year": 2026,
+      "month": 10,
+      "packages": 3,
+      "vehicles": 3,
+      "working_days": 55,
+      "bar_pct": 12
+    }
+  ],
+  "amazon_monthly_2026": [
+    {
+      "label": "Jan 26",
+      "year": 2026,
+      "month": 1,
+      "packages": 13,
+      "vehicles": 13,
+      "working_days": 231,
+      "bar_pct": 50
+    },
+    {
+      "label": "Feb 26",
+      "year": 2026,
+      "month": 2,
+      "packages": 13,
+      "vehicles": 13,
+      "working_days": 237,
+      "bar_pct": 50
+    },
+    {
+      "label": "Mar 26",
+      "year": 2026,
+      "month": 3,
+      "packages": 12,
+      "vehicles": 12,
+      "working_days": 261,
+      "bar_pct": 46
+    },
+    {
+      "label": "Apr 26",
+      "year": 2026,
+      "month": 4,
+      "packages": 15,
+      "vehicles": 15,
+      "working_days": 250,
+      "bar_pct": 58
+    },
+    {
+      "label": "May 26",
+      "year": 2026,
+      "month": 5,
+      "packages": 14,
+      "vehicles": 14,
+      "working_days": 286,
+      "bar_pct": 54
+    },
+    {
+      "label": "Jun 26",
+      "year": 2026,
+      "month": 6,
+      "packages": 20,
+      "vehicles": 20,
+      "working_days": 335,
+      "bar_pct": 77
+    },
+    {
+      "label": "Jul 26",
+      "year": 2026,
+      "month": 7,
+      "packages": 19,
+      "vehicles": 19,
+      "working_days": 391,
+      "bar_pct": 73
+    },
+    {
+      "label": "Aug 26",
+      "year": 2026,
+      "month": 8,
+      "packages": 19,
+      "vehicles": 19,
+      "working_days": 330,
+      "bar_pct": 73
+    },
+    {
+      "label": "Sep 26",
+      "year": 2026,
+      "month": 9,
+      "packages": 26,
+      "vehicles": 26,
+      "working_days": 409,
+      "bar_pct": 100
+    },
+    {
+      "label": "Oct 26",
+      "year": 2026,
+      "month": 10,
+      "packages": 3,
+      "vehicles": 3,
+      "working_days": 55,
+      "bar_pct": 12
+    }
+  ],
+  "amazon_cab_mix": [
+    {
+      "name": "Sedan",
+      "count": 109,
+      "pct": 38
+    },
+    {
+      "name": "Ertiga",
+      "count": 95,
+      "pct": 33
+    },
+    {
+      "name": "SUV / Innova",
+      "count": 84,
+      "pct": 29
+    }
+  ],
+  "amazon_campuses": [
+    {
+      "name": "Amazon BTP",
+      "count": 185,
+      "pct": 64
+    },
+    {
+      "name": "Amazon WTC",
+      "count": 103,
+      "pct": 36
+    }
+  ],
+  "parexel_monthly": [
+    {
+      "label": "May 26",
+      "trips": 264,
+      "escort_trips": 61,
+      "vehicles": 16,
+      "bar_pct": 100
+    },
+    {
+      "label": "Jun 26",
+      "trips": 252,
+      "escort_trips": 68,
+      "vehicles": 8,
+      "bar_pct": 95
+    },
+    {
+      "label": "Jul 26",
+      "trips": 186,
+      "escort_trips": 29,
+      "vehicles": 7,
+      "bar_pct": 70
+    },
+    {
+      "label": "Aug 26",
+      "trips": 143,
+      "escort_trips": 22,
+      "vehicles": 2,
+      "bar_pct": 54
+    },
+    {
+      "label": "Oct 26",
+      "trips": 34,
+      "escort_trips": 1,
+      "vehicles": 1,
+      "bar_pct": 13
+    }
+  ],
+  "tcs_monthly": [
+    {
+      "label": "Jun 26",
+      "km": 2989,
+      "working_days": 25,
+      "vehicles": 4
+    },
+    {
+      "label": "Jul 26",
+      "km": 3205,
+      "working_days": 21,
+      "vehicles": 3
+    }
+  ],
+  "clients": [
+    {
+      "name": "Amazon",
+      "model": "Monthly package",
+      "campuses": "BTP and WTC",
+      "detail": "Campus cars on a fixed monthly package, counted by days the vehicle actually ran.",
+      "metric": 288,
+      "metric_label": "vehicle-months delivered"
+    },
+    {
+      "name": "PAREXEL",
+      "model": "Per trip",
+      "campuses": "Employee trips",
+      "detail": "Trip billing for staff movement, with escort trips when the roster needs them.",
+      "metric": 879,
+      "metric_label": "trips completed"
+    },
+    {
+      "name": "TCS",
+      "model": "Per kilometre",
+      "campuses": "X-Press duties",
+      "detail": "Corporate km billing at a fixed \u20b915 per kilometre on the logged duties.",
+      "metric": 6194,
+      "metric_label": "kilometres logged"
+    }
+  ],
+  "public_blurb": {
+    "headline": "Corporate ETS already running",
+    "summary": "These figures come from SMT employee-transport workbooks: Amazon campus packages, PAREXEL trip duties, and TCS kilometre billing. Aggregates only."
+  }
+}

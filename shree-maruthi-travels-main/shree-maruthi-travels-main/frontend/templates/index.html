@@ -11,7 +11,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@200;400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/site.css') }}?v=8">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/site.css') }}?v=9">
 </head>
 <body class="site">
     {% include 'header.html' %}
@@ -63,6 +63,8 @@
         </section>
 
         {% include 'rac_insights.html' %}
+
+        {% include 'ets_insights.html' %}
 
         <section class="feature-row">
             <article class="feature">
@@ -125,7 +127,7 @@
                         <img src="{{ url_for('static', filename='images/dzire_sedan.png') }}" alt="Employee sedan">
                         <div>
                             <h3>Employee transportation</h3>
-                            <p>Shift pickups, fixed routes, and a live desk for IT parks across Bengaluru.</p>
+                            <p>Shift pickups, campus packages, trip billing, and km billing for offices across Bengaluru.</p>
                             <a class="more" href="/services">More</a>
                         </div>
                     </article>

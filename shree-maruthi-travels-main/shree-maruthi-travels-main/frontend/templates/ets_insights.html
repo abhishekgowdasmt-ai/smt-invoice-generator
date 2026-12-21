@@ -1,0 +1,110 @@
+{% if ets_insights and ets_insights.display %}
+<section class="ops-insights ets-insights" id="ets-insights" aria-label="Employee transportation history from Amazon, PAREXEL, and TCS workbooks">
+    <div class="wrap">
+        <div class="ops-insights-head">
+            <p class="ops-kicker">Employee transportation · {{ ets_insights.period_label }}</p>
+            <h2 class="section-title">Corporate ETS already on the road</h2>
+            <p class="lede">These figures come from SMT employee-transport workbooks: Amazon campus packages at BTP and WTC, PAREXEL trip duties, and TCS kilometre billing. Three billing models, one dispatch desk.</p>
+        </div>
+
+        <div class="ops-highlights">
+            <article>
+                <p class="ops-num">{{ '{:,}'.format(ets_insights.display.amazon_vehicle_months) }}</p>
+                <p class="ops-label">Amazon vehicle-months delivered</p>
+            </article>
+            <article>
+                <p class="ops-num">{{ '{:,}'.format(ets_insights.display.amazon_working_days) }}</p>
+                <p class="ops-label">Amazon duty days logged</p>
+            </article>
+            <article>
+                <p class="ops-num">{{ '{:,}'.format(ets_insights.display.parexel_trips) }}</p>
+                <p class="ops-label">PAREXEL trips completed</p>
+            </article>
+            <article>
+                <p class="ops-num">{{ '{:,}'.format(ets_insights.display.tcs_km) }}<span class="ops-unit"> km</span></p>
+                <p class="ops-label">TCS kilometres billed</p>
+            </article>
+        </div>
+
+        <div class="ets-clients">
+            {% for client in ets_insights.clients %}
+            <article class="ets-client">
+                <p class="ops-kicker">{{ client.model }}</p>
+                <h3>{{ client.name }}</h3>
+                <p class="ets-client-metric">{{ '{:,}'.format(client.metric) }}</p>
+                <p class="ops-label">{{ client.metric_label }}</p>
+                <p>{{ client.detail }}</p>
+            </article>
+            {% endfor %}
+        </div>
+
+        <div class="ops-panels">
+            <article class="ops-panel">
+                <h3>Amazon cars by month</h3>
+                <p class="ops-note">2026 package roster. Peak: {{ ets_insights.display.amazon_peak_month }} ({{ ets_insights.display.amazon_peak_vehicles }} cars). October is still filling in.</p>
+                <ul class="ops-bars" aria-label="Amazon ETS vehicles by month in 2026">
+                    {% for row in ets_insights.amazon_monthly_2026 %}
+                    <li>
+                        <span class="ops-bar-label">{{ row.label }}</span>
+                        <span class="ops-bar-track" aria-hidden="true">
+                            <span class="ops-bar-fill" style="width: {{ row.bar_pct }}%"></span>
+                        </span>
+                        <span class="ops-bar-value">{{ row.vehicles }}</span>
+                    </li>
+                    {% endfor %}
+                </ul>
+            </article>
+
+            <article class="ops-panel">
+                <h3>Amazon cab mix</h3>
+                <p class="ops-note">Share of package vehicle-months by class, {{ ets_insights.display.amazon_months }} months on BTP and WTC</p>
+                <ul class="ops-mix">
+                    {% for row in ets_insights.amazon_cab_mix %}
+                    <li>
+                        <div class="ops-mix-top">
+                            <span>{{ row.name }}</span>
+                            <strong>{{ row.pct }}%</strong>
+                        </div>
+                        <span class="ops-bar-track" aria-hidden="true">
+                            <span class="ops-bar-fill ops-bar-green" style="width: {{ row.pct }}%"></span>
+                        </span>
+                    </li>
+                    {% endfor %}
+                </ul>
+                <ul class="ops-mix ets-campus-mix">
+                    {% for row in ets_insights.amazon_campuses %}
+                    <li>
+                        <div class="ops-mix-top">
+                            <span>{{ row.name }}</span>
+                            <strong>{{ row.pct }}%</strong>
+                        </div>
+                        <span class="ops-bar-track" aria-hidden="true">
+                            <span class="ops-bar-fill" style="width: {{ row.pct }}%"></span>
+                        </span>
+                    </li>
+                    {% endfor %}
+                </ul>
+            </article>
+
+            <article class="ops-panel">
+                <h3>PAREXEL trips by month</h3>
+                <p class="ops-note">Peak {{ ets_insights.totals.parexel_peak_month }} · {{ '{:,}'.format(ets_insights.display.parexel_escort_trips) }} escort trips across the roster</p>
+                <ul class="ops-bars" aria-label="PAREXEL trip counts by month">
+                    {% for row in ets_insights.parexel_monthly %}
+                    <li>
+                        <span class="ops-bar-label">{{ row.label }}</span>
+                        <span class="ops-bar-track" aria-hidden="true">
+                            <span class="ops-bar-fill ops-bar-green" style="width: {{ row.bar_pct }}%"></span>
+                        </span>
+                        <span class="ops-bar-value">{{ '{:,}'.format(row.trips) }}</span>
+                    </li>
+                    {% endfor %}
+                </ul>
+                <p class="ops-note ets-tcs-note">TCS duties in June and July 2026 ran {{ ets_insights.display.tcs_vehicles }} cars and {{ '{:,}'.format(ets_insights.display.tcs_km) }} km at ₹{{ ets_insights.display.tcs_rate_inr }} per kilometre.</p>
+            </article>
+        </div>
+
+        <p class="ops-footnote">Source: SMT Amazon, PAREXEL, and TCS ETS workbooks. Public aggregates only — no driver names, vehicle numbers, or settlement lines are shown. Amazon coverage runs January 2025 through October 2026. PAREXEL trips cover May–August and October 2026.</p>
+    </div>
+</section>
+{% endif %}

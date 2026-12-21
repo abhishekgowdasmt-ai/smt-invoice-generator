@@ -2537,6 +2537,62 @@ def load_rac_public_insights():
     return data
 
 
+def load_ets_public_insights():
+    """Aggregated employee-transport stats for the public website."""
+    path = os.path.join(base_dir, 'data', 'ets_public_insights.json')
+    try:
+        with open(path, encoding='utf-8') as handle:
+            import json
+
+            data = json.load(handle)
+    except (OSError, ValueError, TypeError):
+        return None
+    if not isinstance(data, dict) or not data.get('totals'):
+        return None
+    totals = data.get('totals') or {}
+
+    def with_bars(rows, value_key):
+        rows = [row for row in (rows or []) if isinstance(row, dict)]
+        peak = max((int(row.get(value_key) or 0) for row in rows), default=1) or 1
+        for row in rows:
+            value = int(row.get(value_key) or 0)
+            row['bar_pct'] = max(4, int(round(100.0 * value / peak))) if value else 0
+        return rows
+
+    data['amazon_monthly_2026'] = with_bars(data.get('amazon_monthly_2026'), 'vehicles')
+    data['parexel_monthly'] = with_bars(data.get('parexel_monthly'), 'trips')
+    cab_mix = [row for row in (data.get('amazon_cab_mix') or []) if isinstance(row, dict)]
+    cab_total = sum(int(row.get('count') or 0) for row in cab_mix) or 1
+    for row in cab_mix:
+        count = int(row.get('count') or 0)
+        row['pct'] = int(round(100.0 * count / cab_total))
+    campuses = [row for row in (data.get('amazon_campuses') or []) if isinstance(row, dict)]
+    campus_total = sum(int(row.get('count') or 0) for row in campuses) or 1
+    for row in campuses:
+        count = int(row.get('count') or 0)
+        row['pct'] = max(6, int(round(100.0 * count / campus_total)))
+    data['amazon_cab_mix'] = cab_mix
+    data['amazon_campuses'] = campuses
+    data['clients'] = [row for row in (data.get('clients') or []) if isinstance(row, dict)]
+    data['display'] = {
+        'accounts': int(totals.get('corporate_accounts') or 0),
+        'amazon_vehicle_months': int(totals.get('amazon_vehicle_months') or 0),
+        'amazon_working_days': int(totals.get('amazon_working_days') or 0),
+        'amazon_months': int(totals.get('amazon_months') or 0),
+        'amazon_vehicles': int(totals.get('amazon_vehicles') or 0),
+        'amazon_peak_month': totals.get('amazon_peak_month') or '',
+        'amazon_peak_vehicles': int(totals.get('amazon_peak_vehicles') or 0),
+        'parexel_trips': int(totals.get('parexel_trips') or 0),
+        'parexel_escort_trips': int(totals.get('parexel_escort_trips') or 0),
+        'parexel_vehicles': int(totals.get('parexel_vehicles') or 0),
+        'tcs_km': int(totals.get('tcs_km') or 0),
+        'tcs_vehicles': int(totals.get('tcs_vehicles') or 0),
+        'tcs_rate_inr': int(totals.get('tcs_rate_inr') or 15),
+        'ets_vehicles': int(totals.get('ets_vehicles') or 0),
+    }
+    return data
+
+
 @app.context_processor
 def inject_fleet_cards():
     try:
@@ -2549,10 +2605,15 @@ def inject_fleet_cards():
         rac_insights = load_rac_public_insights()
     except Exception:
         rac_insights = None
+    try:
+        ets_insights = load_ets_public_insights()
+    except Exception:
+        ets_insights = None
     return {
         'fleet_cards': cards,
         'fleet_totals': fleet_totals,
         'rac_insights': rac_insights,
+        'ets_insights': ets_insights,
     }
 
 
