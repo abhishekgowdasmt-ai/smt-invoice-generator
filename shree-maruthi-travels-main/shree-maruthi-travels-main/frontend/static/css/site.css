@@ -405,7 +405,14 @@ button.more { border: 0; cursor: pointer; }
 }
 .metrics.is-in .metrics-copy { animation: metric-left 0.8s ease forwards; }
 .metrics.is-in .metrics-map { animation: metric-right 0.8s ease 0.1s forwards; }
-.metrics-map svg { width: 100%; height: auto; }
+.metrics-map svg,
+.metrics-map img,
+.india-map img {
+    width: 100%;
+    height: auto;
+    display: block;
+}
+.india-map { margin: 0; }
 .metric-prefix,
 .metric-unit {
     font-size: 0.55em;
@@ -491,12 +498,24 @@ button.more { border: 0; cursor: pointer; }
 .capacity.is-in .capacity-card:nth-child(4) { animation-delay: 0.18s; }
 .capacity.is-in .capacity-card:nth-child(5) { animation-delay: 0.24s; }
 
+.offices-layout {
+    display: grid;
+    grid-template-columns: minmax(240px, 0.82fr) minmax(0, 1.18fr);
+    gap: 1.6rem;
+    align-items: start;
+    margin-top: 1.6rem;
+}
+.offices-layout .india-map {
+    background: #fff;
+    border: 1px solid var(--line);
+}
 .office-grid {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 1rem;
     margin-top: 1.6rem;
 }
+.offices-layout .office-grid { margin-top: 0; }
 .office-card {
     background: var(--white);
     border: 1px solid var(--line);
@@ -1177,6 +1196,7 @@ textarea.form-control-custom { min-height: 96px; resize: vertical; }
     .ops-highlights { grid-template-columns: 1fr 1fr; }
     .ops-panels { grid-template-columns: 1fr; }
     .ets-clients { grid-template-columns: 1fr; }
+    .offices-layout { grid-template-columns: 1fr; }
     .office-grid { grid-template-columns: 1fr; }
     .capacity-grid { grid-template-columns: 1fr 1fr; }
     .capacity-card img { height: 150px; }

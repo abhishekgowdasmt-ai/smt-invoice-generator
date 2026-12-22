@@ -52,28 +52,8 @@
                 </article>
             </div>
         </div>
-        <div class="metrics-map" aria-hidden="true">
-            <svg viewBox="0 0 460 520" xmlns="http://www.w3.org/2000/svg">
-                <rect x="6" y="6" width="448" height="508" rx="18" fill="#ffffff"/>
-                <text x="36" y="52" fill="#1c75bc" font-size="22" font-family="Montserrat, Segoe UI, sans-serif" font-weight="700">Bengaluru routes</text>
-                <text x="36" y="78" fill="#5c6778" font-size="13" font-family="Montserrat, Segoe UI, sans-serif">Corridors the desk runs every shift</text>
-                <path d="M120 250 C120 150 340 150 340 250 C340 350 120 350 120 250" fill="none" stroke="#d7e6f3" stroke-width="14"/>
-                <path d="M138 250 C138 172 322 172 322 250 C322 328 138 328 138 250" fill="none" stroke="#1c75bc" stroke-width="2" stroke-dasharray="5 7"/>
-                <g fill="#2aa644" font-family="Montserrat, Segoe UI, sans-serif" font-size="13" font-weight="600">
-                    <circle cx="300" cy="168" r="8" fill="#2aa644" stroke="#fff" stroke-width="3"/>
-                    <text x="314" y="172" fill="#1d2430">Manyata</text>
-                    <circle cx="348" cy="230" r="8" fill="#2aa644" stroke="#fff" stroke-width="3"/>
-                    <text x="300" y="214" fill="#1d2430">Hebbal</text>
-                    <circle cx="360" cy="300" r="8" fill="#2aa644" stroke="#fff" stroke-width="3"/>
-                    <text x="286" y="328" fill="#1d2430">Whitefield</text>
-                    <circle cx="250" cy="360" r="8" fill="#2aa644" stroke="#fff" stroke-width="3"/>
-                    <text x="196" y="392" fill="#1d2430">Outer Ring Road</text>
-                    <circle cx="150" cy="320" r="8" fill="#2aa644" stroke="#fff" stroke-width="3"/>
-                    <text x="48" y="348" fill="#1d2430">Koramangala</text>
-                    <circle cx="130" cy="230" r="8" fill="#2aa644" stroke="#fff" stroke-width="3"/>
-                    <text x="36" y="214" fill="#1d2430">Electronic City</text>
-                </g>
-            </svg>
+        <div class="metrics-map">
+            {% include 'india_map.html' %}
         </div>
     </div>
 </section>
