@@ -2427,17 +2427,19 @@ FLEET_IMAGES = {
 # Owner-confirmed owned fleet for public capacity (not the sample SQLite seed).
 OWNED_FLEET_SHOWCASE = [
     {
-        'model': 'Maruti Suzuki Dzire',
-        'owned': 30,
+        'model': 'Sedan',
+        'owned': 280,
+        'plus': True,
         'capacity': 4,
-        'fuel_type': 'Petrol',
+        'fuel_type': 'Petrol / Diesel',
         'status': 'Active',
-        'tagline': 'Daily staff sedan',
+        'tagline': 'Daily staff sedans',
         'image': 'images/dzire_sedan.png',
     },
     {
-        'model': 'Tata Tigor EV',
-        'owned': 15,
+        'model': 'EV sedan',
+        'owned': 60,
+        'plus': True,
         'capacity': 4,
         'fuel_type': 'EV',
         'status': 'Active',
@@ -2445,8 +2447,9 @@ OWNED_FLEET_SHOWCASE = [
         'image': 'images/tigor_ev.png',
     },
     {
-        'model': 'Maruti Suzuki Ertiga',
-        'owned': 11,
+        'model': 'SUV Ertiga',
+        'owned': 150,
+        'plus': False,
         'capacity': 6,
         'fuel_type': 'Petrol',
         'status': 'Active',
@@ -2454,22 +2457,51 @@ OWNED_FLEET_SHOWCASE = [
         'image': 'images/standard_hatchback.png',
     },
     {
-        'model': 'Toyota Innova Hycross',
-        'owned': 8,
-        'capacity': 7,
-        'fuel_type': 'Hybrid',
-        'status': 'Active',
-        'tagline': 'Executive hybrid MPV',
-        'image': 'images/executive_suv.png',
-    },
-    {
-        'model': 'Toyota Innova Crysta',
-        'owned': 1,
+        'model': 'Innova Crysta',
+        'owned': 50,
+        'plus': False,
         'capacity': 7,
         'fuel_type': 'Diesel',
         'status': 'Active',
-        'tagline': 'Executive diesel MPV',
+        'tagline': 'Executive MPV',
         'image': 'images/innova_crysta.png',
+    },
+    {
+        'model': 'Tempo Traveller',
+        'owned': 30,
+        'plus': False,
+        'capacity': 12,
+        'fuel_type': 'Diesel',
+        'status': 'Active',
+        'tagline': 'Group staff movement',
+        'image': 'images/tempo_traveller.png',
+    },
+]
+
+PUBLIC_OFFICES = [
+    {
+        'city': 'Bangalore',
+        'role': 'Corporate office',
+        'address': (
+            'No. 374 / 374C, 1st Floor, 4th Cross, 9th Main, 1st Stage, Gubbalala '
+            '(near Pride Apartment, Jayanagar Housing Society Layout), Uttarahalli Hobli, '
+            'Bangalore, Karnataka 560061'
+        ),
+    },
+    {
+        'city': 'Hyderabad',
+        'role': 'Pan India office',
+        'address': 'Sri Sai Apartment, Asmangadh, SBH Colony, New Malakpet, Hyderabad, Telangana 500036',
+    },
+    {
+        'city': 'Pune',
+        'role': 'Pan India office',
+        'address': 'Lake city, Shinde Road, Vayusena Nagar, Lohegaon, Pune, Maharashtra 411047',
+    },
+    {
+        'city': 'Chennai',
+        'role': 'Pan India office',
+        'address': '190-192 Hamid Complex, 3rd Floor, Anna Salai, Chennai, Tamil Nadu 600006',
     },
 ]
 
@@ -2477,6 +2509,11 @@ OWNED_FLEET_SHOWCASE = [
 def owned_fleet():
     """Public owned-fleet capacity cards for the website."""
     return [dict(card) for card in OWNED_FLEET_SHOWCASE]
+
+
+def public_offices():
+    """Corporate and Pan India office addresses for the public website."""
+    return [dict(office) for office in PUBLIC_OFFICES]
 
 
 def owned_fleet_totals():
@@ -2488,7 +2525,21 @@ def owned_fleet_totals():
         for card in cards
         if 'INNOVA' in (card.get('model') or '').upper()
     )
-    return {'cabs': total, 'ev': ev, 'innova': innova, 'models': len(cards)}
+    sedan = sum(
+        int(card.get('owned') or 0)
+        for card in cards
+        if (card.get('model') or '') == 'Sedan'
+    )
+    return {
+        'cabs': total,
+        'cabs_plus': True,
+        'ev': ev,
+        'ev_plus': True,
+        'innova': innova,
+        'sedan': sedan,
+        'models': len(cards),
+        'offices': len(PUBLIC_OFFICES),
+    }
 
 
 def load_rac_public_insights():
@@ -2598,9 +2649,20 @@ def inject_fleet_cards():
     try:
         cards = owned_fleet()
         fleet_totals = owned_fleet_totals()
+        offices = public_offices()
     except Exception:
         cards = []
-        fleet_totals = {'cabs': 0, 'ev': 0, 'innova': 0, 'models': 0}
+        fleet_totals = {
+            'cabs': 0,
+            'cabs_plus': False,
+            'ev': 0,
+            'ev_plus': False,
+            'innova': 0,
+            'sedan': 0,
+            'models': 0,
+            'offices': 0,
+        }
+        offices = []
     try:
         rac_insights = load_rac_public_insights()
     except Exception:
@@ -2612,6 +2674,7 @@ def inject_fleet_cards():
     return {
         'fleet_cards': cards,
         'fleet_totals': fleet_totals,
+        'offices': offices,
         'rac_insights': rac_insights,
         'ets_insights': ets_insights,
     }

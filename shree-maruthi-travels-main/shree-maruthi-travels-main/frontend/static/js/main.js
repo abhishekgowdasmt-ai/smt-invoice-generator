@@ -101,13 +101,14 @@ function openQuote(kind) {
     return true;
 }
 
-function animateCount(el, target, format) {
+function animateCount(el, target, format, suffix) {
     if (!el) return;
+    const extra = suffix || '';
     const render = (raw) => {
         if (format === 'tenth') {
-            return (Math.round(raw) / 10).toFixed(1);
+            return (Math.round(raw) / 10).toFixed(1) + extra;
         }
-        return String(Math.round(raw));
+        return String(Math.round(raw)) + extra;
     };
     const speed = 1500;
     const step = 100;
@@ -140,7 +141,8 @@ function initMetrics() {
                 const el = card.querySelector('.metric-num') || (card.classList.contains('metric-num') ? card : null);
                 const target = Number(card.dataset.count) || 0;
                 const format = card.dataset.format || '';
-                animateCount(el, target, format);
+                const suffix = card.dataset.suffix || '';
+                animateCount(el, target, format, suffix);
             });
         };
         if (!('IntersectionObserver' in window)) {

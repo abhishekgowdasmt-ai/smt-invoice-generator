@@ -5,17 +5,17 @@
         <div class="metrics-copy">
             <h2 class="metrics-title">Key <span>metrics</span></h2>
             <div class="metrics-grid">
-                <article class="metric" data-count="{{ fleet_totals.cabs }}">
+                <article class="metric" data-count="{{ fleet_totals.cabs }}" data-suffix="+">
                     <p class="metric-value"><span class="metric-num">0</span></p>
-                    <p class="metric-label">Owned cabs</p>
+                    <p class="metric-label">Owned vehicles</p>
                 </article>
-                <article class="metric" data-count="{{ fleet_totals.ev }}">
+                <article class="metric" data-count="{{ fleet_totals.ev }}" data-suffix="+">
                     <p class="metric-value"><span class="metric-num">0</span></p>
-                    <p class="metric-label">Tata Tigor EV</p>
+                    <p class="metric-label">EV sedans</p>
                 </article>
                 <article class="metric" data-count="{{ fleet_totals.innova }}">
                     <p class="metric-value"><span class="metric-num">0</span></p>
-                    <p class="metric-label">Innova Crysta + Hycross</p>
+                    <p class="metric-label">Innova Crysta</p>
                 </article>
                 {% if rac %}
                 <article class="metric" data-count="{{ rac.trips }}">
@@ -83,15 +83,15 @@
         <div class="journey-stage">
             <article class="journey-slide is-active">
                 <h3>2017</h3>
-                <p>The Gubbalala desk opens. Employee transport for Bengaluru offices.</p>
+                <p>The Bangalore corporate office opens in Gubbalala. Employee transport for offices across India.</p>
             </article>
             <article class="journey-slide">
-                <h3>Routes</h3>
-                <p>Whitefield, Electronic City, Manyata, Outer Ring Road, Hebbal, and Koramangala.</p>
+                <h3>Pan India</h3>
+                <p>Offices in Bangalore, Hyderabad, Pune, and Chennai, with staff routes across major Indian cities.</p>
             </article>
             <article class="journey-slide">
                 <h3>Fleet</h3>
-                <p>{{ fleet_totals.cabs }} owned cars: Dzire, Ertiga, Innova Crysta, Innova Hycross, and Tata Tigor EV.</p>
+                <p>{{ fleet_totals.cabs }}+ owned vehicles: 280+ sedan, 60+ EV sedan, 150 SUV Ertiga, 50 Innova Crysta, and 30 Tempo Traveller.</p>
             </article>
             <article class="journey-slide">
                 <h3>2026</h3>

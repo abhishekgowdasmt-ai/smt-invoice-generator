@@ -1,6 +1,6 @@
 {% set site_url = site_url|default('https://www.shreemaruthitravels.com') %}
 {% set seo_title = seo_title|default('Shree Maruthi Travels | Employee Transportation Bangalore') %}
-{% set seo_description = seo_description|default('Shree Maruthi Travels (SMT) provides corporate employee transportation, airport cabs, outstation rentals, and EV fleet services in Bangalore since 2017.') %}
+{% set seo_description = seo_description|default('Shree Maruthi Travels (SMT) operates Pan India with a corporate office in Bangalore and offices in Hyderabad, Pune, and Chennai. Employee transportation, airport cabs, and EV fleet since 2017.') %}
 {% set seo_path = seo_path|default('/') %}
 <title>{{ seo_title }}</title>
 <meta name="description" content="{{ seo_description }}">
@@ -31,14 +31,17 @@
   "email": "shreemaruthitravels5999@gmail.com",
   "priceRange": "₹₹",
   "foundingDate": "2017",
-  "areaServed": {
-    "@type": "City",
-    "name": "Bengaluru"
-  },
+  "areaServed": [
+    {"@type": "Country", "name": "India"},
+    {"@type": "City", "name": "Bangalore"},
+    {"@type": "City", "name": "Hyderabad"},
+    {"@type": "City", "name": "Pune"},
+    {"@type": "City", "name": "Chennai"}
+  ],
   "address": {
     "@type": "PostalAddress",
-    "streetAddress": "No. 374C, 1st Floor, 4th Cross, 9th Main, 1st Stage, Gubbalala, Near Pride Apartment, Jayanagar Housing Society Layout",
-    "addressLocality": "Bengaluru",
+    "streetAddress": "No. 374 / 374C, 1st Floor, 4th Cross, 9th Main, 1st Stage, Gubbalala, Near Pride Apartment, Jayanagar Housing Society Layout, Uttarahalli Hobli",
+    "addressLocality": "Bangalore",
     "addressRegion": "Karnataka",
     "postalCode": "560061",
     "addressCountry": "IN"

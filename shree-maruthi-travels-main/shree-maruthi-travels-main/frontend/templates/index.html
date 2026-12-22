@@ -3,15 +3,15 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    {% set seo_title = 'Shree Maruthi Travels | Corporate Cab & Employee Transportation Bangalore' %}
-    {% set seo_description = 'Shree Maruthi Travels (SMT) runs corporate employee transportation, airport cabs, outstation rentals, and EV fleet services in Bangalore. 24x7 support since 2017.' %}
+    {% set seo_title = 'Shree Maruthi Travels | Pan India Corporate Cab & Employee Transportation' %}
+    {% set seo_description = 'Shree Maruthi Travels (SMT) operates Pan India with a corporate office in Bangalore and offices in Hyderabad, Pune, and Chennai. Employee transportation, airport cabs, and EV fleet since 2017.' %}
     {% set seo_path = '/' %}
     {% set nav_active = 'home' %}
     {% include 'seo.html' %}
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@200;400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/site.css') }}?v=9">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/site.css') }}?v=10">
 </head>
 <body class="site">
     {% include 'header.html' %}
@@ -41,18 +41,18 @@
                 <div class="capacity-head">
                     <p class="ops-kicker">Owned fleet</p>
                     <h2 class="section-title">Capacity clients can plan around</h2>
-                    <p class="lede">SMT-owned cars on the Bengaluru roster — not marketplace listings. {{ fleet_totals.cabs }} vehicles across {{ fleet_totals.models }} models, including {{ fleet_totals.ev }} electric Tigor EVs and {{ fleet_totals.innova }} Innova MPVs.</p>
+                    <p class="lede">SMT-owned fleet for Pan India staff transport. {{ fleet_totals.cabs }}+ vehicles: {{ fleet_totals.sedan }}+ sedans, {{ fleet_totals.ev }}+ EV sedans, 150 SUV Ertiga, {{ fleet_totals.innova }} Innova Crysta, and 30 Tempo Travellers.</p>
                 </div>
                 <div class="capacity-total">
-                    <p class="capacity-total-num" data-count="{{ fleet_totals.cabs }}"><span class="metric-num">0</span></p>
-                    <p class="capacity-total-label">Owned cabs ready for staff transport</p>
+                    <p class="capacity-total-num" data-count="{{ fleet_totals.cabs }}" data-suffix="+"><span class="metric-num">0</span></p>
+                    <p class="capacity-total-label">Owned vehicles ready for staff transport</p>
                 </div>
                 <div class="capacity-grid">
                     {% for card in fleet_cards %}
                     <article class="capacity-card">
                         <img src="{{ url_for('static', filename=card.image) }}" alt="{{ card.model }}">
                         <div>
-                            <p class="capacity-count" data-count="{{ card.owned }}"><span class="metric-num">0</span></p>
+                            <p class="capacity-count" data-count="{{ card.owned }}"{% if card.plus %} data-suffix="+"{% endif %}><span class="metric-num">0</span></p>
                             <h3>{{ card.model }}</h3>
                             <p>{{ card.tagline }} · {{ card.capacity }} seats · {{ card.fuel_type }}</p>
                         </div>
@@ -85,19 +85,19 @@
                 <div class="feature-icon" aria-hidden="true">
                     <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 19V7l8-3 8 3v12"/><path d="M9 19v-6h6v6"/></svg>
                 </div>
-                <h3>Bengaluru desk</h3>
-                <p>One operator in Gubbalala since 2017. The same phone lines stay open through the night.</p>
+                <h3>Pan India desk</h3>
+                <p>Corporate office in Bangalore since 2017, with Pan India offices in Hyderabad, Pune, and Chennai. The same phone lines stay open through the night.</p>
             </article>
         </section>
 
         <section class="band" id="about">
             <div class="wrap">
                 <h2 class="section-title center">About us</h2>
-                <p class="lede">SMT runs employee cabs and shuttles for Bengaluru offices. Routes are set before the shift, vehicles are checked, and the desk stays on the phone when a pickup slips.</p>
+                <p class="lede">SMT operates Pan India. Employee cabs and shuttles run from the Bangalore corporate office and Pan India offices in Hyderabad, Pune, and Chennai. Routes are set before the shift, vehicles are checked, and the desk stays on the phone when a pickup slips.</p>
                 <div class="pillar-grid">
                     <article class="pillar">
                         <h3>About</h3>
-                        <p>A Bengaluru operator, not a marketplace. Corporate staff transport, airport transfers, and outstation cars from one desk.</p>
+                        <p>A Pan India operator, not a marketplace. Corporate staff transport, airport transfers, and outstation cars from the Bangalore office and city desks.</p>
                     </article>
                     <article class="pillar">
                         <h3>Vision</h3>
@@ -223,7 +223,7 @@
         <section class="band band-gray" id="fleet">
             <div class="wrap">
                 <h2 class="section-title center">Fleet</h2>
-                <p class="lede">Counts are the cabs registered to Shree Maruthi Travels, grouped by model.</p>
+                <p class="lede">Owned fleet: 280+ sedan, 60+ EV sedan, 150 SUV Ertiga, 50 Innova Crysta, and 30 Tempo Traveller.</p>
                 <div class="slide-box" data-slide-box data-per="3">
                     <button class="slide-nav prev" type="button" aria-label="Previous cabs">‹</button>
                     <div class="slide-window">
@@ -521,8 +521,12 @@
         <section class="band">
             <div class="wrap center">
                 <h2 class="section-title">Where the routes run</h2>
-                <p class="lede">Daily corporate cabs and shuttles for these Bengaluru corridors, plus Kempegowda airport and outstation trips.</p>
+                <p class="lede">Pan India operations from Bangalore, Hyderabad, Pune, and Chennai, with daily corporate cabs on these Bengaluru corridors, Kempegowda airport, and outstation trips.</p>
                 <div class="area-row">
+                    <span>Bangalore</span>
+                    <span>Hyderabad</span>
+                    <span>Pune</span>
+                    <span>Chennai</span>
                     <span>Whitefield</span>
                     <span>Electronic City</span>
                     <span>Manyata Tech Park</span>
@@ -533,6 +537,8 @@
                 </div>
             </div>
         </section>
+
+        {% include 'offices.html' %}
 
         <section class="cta">
             <h2>Need staff transport for your campus?</h2>

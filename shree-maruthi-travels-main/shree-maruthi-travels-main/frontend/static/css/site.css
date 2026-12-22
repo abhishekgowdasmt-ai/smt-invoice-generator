@@ -491,6 +491,28 @@ button.more { border: 0; cursor: pointer; }
 .capacity.is-in .capacity-card:nth-child(4) { animation-delay: 0.18s; }
 .capacity.is-in .capacity-card:nth-child(5) { animation-delay: 0.24s; }
 
+.office-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1rem;
+    margin-top: 1.6rem;
+}
+.office-card {
+    background: var(--white);
+    border: 1px solid var(--line);
+    padding: 1.25rem 1.2rem 1.35rem;
+}
+.office-card h3 {
+    margin: 0 0 0.55rem;
+    font-size: 22px;
+}
+.office-card p:last-child {
+    margin: 0;
+    color: var(--muted);
+    line-height: 1.55;
+}
+.offices .lede { max-width: 760px; }
+
 /* RAC duty-sheet insights (public aggregates) */
 .ops-insights {
     background: var(--white);
@@ -1155,6 +1177,7 @@ textarea.form-control-custom { min-height: 96px; resize: vertical; }
     .ops-highlights { grid-template-columns: 1fr 1fr; }
     .ops-panels { grid-template-columns: 1fr; }
     .ets-clients { grid-template-columns: 1fr; }
+    .office-grid { grid-template-columns: 1fr; }
     .capacity-grid { grid-template-columns: 1fr 1fr; }
     .capacity-card img { height: 150px; }
     .journey-steps { grid-template-columns: 1fr 1fr; row-gap: 1rem; }

@@ -3,15 +3,15 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    {% set seo_title = 'Corporate Cab Fleet in Bangalore | Sedan, SUV & EV | SMT' %}
-    {% set seo_description = 'See Shree Maruthi Travels fleet options in Bangalore: Dzire sedan, Innova Crysta, executive SUV, and electric vehicles for employee commute and corporate hire.' %}
+    {% set seo_title = 'Pan India Corporate Cab Fleet | Sedan, EV, Ertiga, Crysta & Tempo | SMT' %}
+    {% set seo_description = 'Shree Maruthi Travels owned fleet: 280+ sedan, 60+ EV sedan, 150 SUV Ertiga, 50 Innova Crysta, and 30 Tempo Traveller for Pan India employee transport.' %}
     {% set seo_path = '/fleet' %}
     {% set nav_active = 'fleet' %}
     {% include 'seo.html' %}
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@200;400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/site.css') }}?v=9">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/site.css') }}?v=10">
 </head>
 <body class="site">
     {% include 'header.html' %}
@@ -25,7 +25,7 @@
         <section class="band band-gray">
             <div class="wrap">
                 <h2 class="section-title center">Owned capacity</h2>
-                <p class="lede">{{ fleet_totals.cabs }} SMT-owned cabs: 30 Dzire, 15 Tigor EV, 11 Ertiga, 8 Innova Hycross, 1 Innova Crysta.</p>
+                <p class="lede">{{ fleet_totals.cabs }}+ SMT-owned vehicles: 280+ sedan, 60+ EV sedan, 150 SUV Ertiga, 50 Innova Crysta, 30 Tempo Traveller.</p>
                 <div class="slide-box" data-slide-box data-per="3">
                     <button class="slide-nav prev" type="button" aria-label="Previous cabs">‹</button>
                     <div class="slide-window">
@@ -35,6 +35,7 @@
                 </div>
             </div>
         </section>
+        {% include 'offices.html' %}
         <section class="cta">
             <h2>Choose the vehicle, then send the route</h2>
             <p>Choosing a car opens the quote form on the home page with that vehicle noted.</p>

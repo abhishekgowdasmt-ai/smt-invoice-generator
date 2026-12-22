@@ -3,15 +3,15 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    {% set seo_title = 'Corporate ETS, Airport Cab & Outstation Taxi Bangalore | SMT' %}
-    {% set seo_description = 'Employee transportation, airport transfers, outstation cabs, and EV fleet hire in Bangalore from Shree Maruthi Travels. Dedicated corporate routes and 24x7 dispatch.' %}
+    {% set seo_title = 'Pan India Corporate ETS, Airport Cab & Outstation Taxi | SMT' %}
+    {% set seo_description = 'Employee transportation, airport transfers, outstation cabs, and EV fleet hire from Shree Maruthi Travels. Pan India operations with offices in Bangalore, Hyderabad, Pune, and Chennai.' %}
     {% set seo_path = '/services' %}
     {% set nav_active = 'services' %}
     {% include 'seo.html' %}
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@200;400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/site.css') }}?v=9">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/site.css') }}?v=10">
 </head>
 <body class="site">
     {% include 'header.html' %}
@@ -25,7 +25,7 @@
         <section class="band band-gray">
             <div class="wrap">
                 <h2 class="section-title center">How companies use SMT</h2>
-                <p class="lede">Employee transportation across Whitefield, Electronic City, Manyata Tech Park, Outer Ring Road, Hebbal, and Koramangala, plus campus packages, trip billing, km billing, Kempegowda airport, and outstation trips.</p>
+                <p class="lede">Pan India employee transportation from Bangalore, Hyderabad, Pune, and Chennai, including Whitefield, Electronic City, Manyata Tech Park, Outer Ring Road, Hebbal, and Koramangala, plus campus packages, trip billing, km billing, Kempegowda airport, and outstation trips.</p>
                 <div class="service-grid">
                     <article class="service-card">
                         <img src="{{ url_for('static', filename='images/dzire_sedan.png') }}" alt="Employee sedan">
@@ -79,6 +79,7 @@
             </div>
         </section>
         {% include 'ets_insights.html' %}
+        {% include 'offices.html' %}
         <section class="cta">
             <h2>Send the routes and the shift times</h2>
             <p>The desk will reply with a vehicle plan. Corporate contracts and one-off cars both start from the quote form.</p>

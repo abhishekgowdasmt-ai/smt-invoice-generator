@@ -3,15 +3,15 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    {% set seo_title = 'About Shree Maruthi Travels | ETS Operator in Bangalore since 2017' %}
-    {% set seo_description = 'Shree Maruthi Travels is a Bangalore employee transportation operator founded in 2017. GPS-tracked fleet, verified drivers, and corporate ETS for MNCs.' %}
+    {% set seo_title = 'About Shree Maruthi Travels | Pan India ETS Operator since 2017' %}
+    {% set seo_description = 'Shree Maruthi Travels operates Pan India from a Bangalore corporate office, with offices in Hyderabad, Pune, and Chennai. GPS-tracked fleet and corporate ETS since 2017.' %}
     {% set seo_path = '/about' %}
     {% set nav_active = 'about' %}
     {% include 'seo.html' %}
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@200;400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/site.css') }}?v=9">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/site.css') }}?v=10">
 </head>
 <body class="site">
     {% include 'header.html' %}
@@ -26,7 +26,7 @@
             <div class="wrap split">
                 <div>
                     <h2 class="section-title">Safety, punctuality, and a desk that answers</h2>
-                    <p>Founded in 2017, Shree Maruthi Travels runs corporate employee transport in Bengaluru. The work is proactive: routes are planned before the shift, vehicles are checked, and the same desk stays on the phone through the night.</p>
+                    <p>Founded in 2017, Shree Maruthi Travels operates Pan India. The corporate office is in Bangalore, and Pan India offices serve Hyderabad, Pune, and Chennai. Routes are planned before the shift, vehicles are checked, and the same desk stays on the phone through the night.</p>
                     <p>Vehicles on authorised duties carry GPS. Drivers are background-checked before they take a duty. The proprietor, Mr. Byre Gowda, still sits behind the phone line.</p>
                     <blockquote class="quote-block">
                         <p>"We believe in prevention over cure. Strict safety guidelines, active route checks, and dedicated verified chauffeurs make SMT the transit partner for campus commutes."</p>
@@ -41,7 +41,7 @@
                 <div class="pillar-grid">
                     <article class="pillar">
                         <h3>About</h3>
-                        <p>One Bengaluru operator. Employee shuttles, airport cars, outstation trips, and electric sedans from the Gubbalala office.</p>
+                        <p>A Pan India operator. Employee shuttles, airport cars, outstation trips, and EV sedans from the Bangalore corporate office and city desks.</p>
                     </article>
                     <article class="pillar">
                         <h3>Vision</h3>
@@ -58,10 +58,11 @@
                 </div>
             </div>
         </section>
+        {% include 'offices.html' %}
         {% include 'proof.html' %}
         <section class="cta">
-            <h2>Talk to the office</h2>
-            <p>No. 374C, 1st Floor, 4th Cross, 9th Main, 1st Stage, Gubbalala, Bengaluru 560061.</p>
+            <h2>Talk to the Bangalore corporate office</h2>
+            <p>No. 374 / 374C, 1st Floor, 4th Cross, 9th Main, 1st Stage, Gubbalala, Bangalore 560061. Pan India offices in Hyderabad, Pune, and Chennai.</p>
             <a class="btn-green" href="/contact">Contact us</a>
             <a class="btn-line" href="tel:+919611975999">+91 96119 75999</a>
         </section>

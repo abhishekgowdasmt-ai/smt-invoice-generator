@@ -1,0 +1,16 @@
+<section class="offices band" id="offices" aria-label="Corporate office and Pan India offices">
+    <div class="wrap">
+        <p class="ops-kicker">Corporate office and Pan India offices</p>
+        <h2 class="section-title">We operate Pan India</h2>
+        <p class="lede">Shree Maruthi Travels runs employee transport across India, with offices in major cities. The corporate office is in Bangalore, and Pan India offices serve Hyderabad, Pune, and Chennai.</p>
+        <div class="office-grid">
+            {% for office in offices %}
+            <article class="office-card">
+                <p class="ops-kicker">{{ office.role }}</p>
+                <h3>{{ office.city }}</h3>
+                <p>{{ office.address }}</p>
+            </article>
+            {% endfor %}
+        </div>
+    </div>
+</section>
