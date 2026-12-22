@@ -11,16 +11,16 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@200;400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/site.css') }}?v=10">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/site.css') }}?v=11">
 </head>
 <body class="site">
     {% include 'header.html' %}
     <main id="main">
         <section class="hero" id="home" aria-label="Shree Maruthi Travels">
             <div class="hero-track" id="hero-track">
-                <div class="hero-slide" style="background-image: url('{{ url_for('static', filename='images/innova_crysta.png') }}')"></div>
-                <div class="hero-slide" style="background-image: url('{{ url_for('static', filename='images/executive_suv.png') }}')"></div>
-                <div class="hero-slide" style="background-image: url('{{ url_for('static', filename='images/dzire_sedan.png') }}')"></div>
+                <div class="hero-slide" style="background-image: url('{{ url_for('static', filename='images/innova_crysta.png') }}?v=11')"></div>
+                <div class="hero-slide" style="background-image: url('{{ url_for('static', filename='images/ertiga.png') }}?v=11')"></div>
+                <div class="hero-slide" style="background-image: url('{{ url_for('static', filename='images/dzire_sedan.png') }}?v=11')"></div>
             </div>
             <div class="hero-shade"></div>
             <div class="hero-copy">
@@ -50,7 +50,7 @@
                 <div class="capacity-grid">
                     {% for card in fleet_cards %}
                     <article class="capacity-card">
-                        <img src="{{ url_for('static', filename=card.image) }}" alt="{{ card.model }}">
+                        <img src="{{ url_for('static', filename=card.image) }}?v=11" alt="{{ card.model }}">
                         <div>
                             <p class="capacity-count" data-count="{{ card.owned }}"{% if card.plus %} data-suffix="+"{% endif %}><span class="metric-num">0</span></p>
                             <h3>{{ card.model }}</h3>
@@ -124,7 +124,7 @@
                     <div class="slide-window">
                 <div class="service-grid slide-track">
                     <article class="service-card">
-                        <img src="{{ url_for('static', filename='images/dzire_sedan.png') }}" alt="Employee sedan">
+                        <img src="{{ url_for('static', filename='images/dzire_sedan.png') }}?v=11" alt="Employee sedan">
                         <div>
                             <h3>Employee transportation</h3>
                             <p>Shift pickups, campus packages, trip billing, and km billing for offices across Bengaluru.</p>
@@ -132,7 +132,7 @@
                         </div>
                     </article>
                     <article class="service-card">
-                        <img src="{{ url_for('static', filename='images/dzire_sedan.png') }}" alt="Airport sedan">
+                        <img src="{{ url_for('static', filename='images/dzire_sedan.png') }}?v=11" alt="Airport sedan">
                         <div>
                             <h3>Airport transfers</h3>
                             <p>Kempegowda Terminal 1 and Terminal 2 pickups and drops, timed to the flight.</p>
@@ -140,7 +140,7 @@
                         </div>
                     </article>
                     <article class="service-card">
-                        <img src="{{ url_for('static', filename='images/innova_crysta.png') }}" alt="Outstation MPV">
+                        <img src="{{ url_for('static', filename='images/innova_crysta.png') }}?v=11" alt="Outstation MPV">
                         <div>
                             <h3>Outstation and hourly</h3>
                             <p>Round trips, one-way cars, and hourly packages when a team leaves the campus.</p>
@@ -148,7 +148,7 @@
                         </div>
                     </article>
                     <article class="service-card">
-                        <img src="{{ url_for('static', filename='images/tigor_ev.png') }}" alt="Electric sedan">
+                        <img src="{{ url_for('static', filename='images/tigor_ev.png') }}?v=11" alt="Electric sedan">
                         <div>
                             <h3>Electric fleet</h3>
                             <p>Tata Tigor EV in the same pool as the diesel shuttles, for routes that should be quieter.</p>
@@ -156,7 +156,7 @@
                         </div>
                     </article>
                     <article class="service-card">
-                        <img src="{{ url_for('static', filename='images/executive_suv.png') }}" alt="Executive SUV">
+                        <img src="{{ url_for('static', filename='images/innova_crysta.png') }}?v=11" alt="Innova Crysta for guest travel">
                         <div>
                             <h3>Guest movement</h3>
                             <p>Innova Crysta and executive SUVs for visitors, leadership travel, and off-site meetings.</p>
@@ -164,7 +164,7 @@
                         </div>
                     </article>
                     <article class="service-card">
-                        <img src="{{ url_for('static', filename='images/premium_sedan.png') }}" alt="Premium sedan">
+                        <img src="{{ url_for('static', filename='images/ertiga.png') }}?v=11" alt="Ertiga for longer contracts">
                         <div>
                             <h3>Longer contracts</h3>
                             <p>Dedicated vehicles and monthly billing when a campus needs the same cars every shift.</p>
@@ -180,7 +180,7 @@
 
         {% include 'proof.html' %}
 
-        <section class="ready" style="background-image: url('{{ url_for('static', filename='images/innova_crysta.png') }}')">
+        <section class="ready" style="background-image: url('{{ url_for('static', filename='images/innova_crysta.png') }}?v=11')">
             <div class="wrap">
                 <h2>The desk answers through the night.</h2>
                 <p>Airport cars and shift exceptions do not wait for office hours. Call the proprietor line or the office line.</p>
@@ -193,7 +193,7 @@
 
         <section class="band" id="sustainability">
             <div class="wrap esg">
-                <div class="esg-visual" style="background-image: url('{{ url_for('static', filename='images/tigor_ev.png') }}')" role="img" aria-label="Tata Tigor EV"></div>
+                <div class="esg-visual" style="background-image: url('{{ url_for('static', filename='images/tigor_ev.png') }}?v=11')" role="img" aria-label="Tata Tigor EV"></div>
                 <div>
                     <h2 class="section-title">Quieter cars on the same route</h2>
                     <p>Electric sedans sit in the dispatch pool with the diesel shuttles. A company can move part of a commute off diesel without redrawing the pickup list.</p>

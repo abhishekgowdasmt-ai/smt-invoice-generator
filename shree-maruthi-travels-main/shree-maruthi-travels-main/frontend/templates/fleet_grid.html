@@ -1,7 +1,7 @@
 <div class="fleet-grid slide-track">
     {% for card in fleet_cards %}
     <article class="fleet-card">
-        <img src="{{ url_for('static', filename=card.image) }}" alt="{{ card.model }}">
+        <img src="{{ url_for('static', filename=card.image) }}?v=11" alt="{{ card.model }}">
         <div>
             <p class="cab-count">{{ card.owned }}{% if card.plus %}+{% endif %} vehicle{% if card.owned != 1 or card.plus %}s{% endif %}</p>
             <h3>{{ card.model }}</h3>

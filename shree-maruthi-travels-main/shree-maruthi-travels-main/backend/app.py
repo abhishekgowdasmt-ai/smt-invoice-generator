@@ -2417,11 +2417,11 @@ init_db()
 FLEET_IMAGES = {
     'Maruti Suzuki Dzire': 'images/dzire_sedan.png',
     'Toyota Innova Crysta': 'images/innova_crysta.png',
-    'Toyota Innova Hycross': 'images/executive_suv.png',
-    'Maruti Suzuki Ertiga': 'images/standard_hatchback.png',
+    'Toyota Innova Hycross': 'images/innova_crysta.png',
+    'Maruti Suzuki Ertiga': 'images/ertiga.png',
     'Tata Tigor EV': 'images/tigor_ev.png',
-    'BYD e6 EV': 'images/premium_sedan.png',
-    'Force Urbania TT': 'images/urbania_tt.png',
+    'BYD e6 EV': 'images/tigor_ev.png',
+    'Force Urbania TT': 'images/tempo_traveller.png',
 }
 
 # Owner-confirmed owned fleet for public capacity (not the sample SQLite seed).
@@ -2454,7 +2454,7 @@ OWNED_FLEET_SHOWCASE = [
         'fuel_type': 'Petrol',
         'status': 'Active',
         'tagline': 'Team and guest MPV',
-        'image': 'images/standard_hatchback.png',
+        'image': 'images/ertiga.png',
     },
     {
         'model': 'Innova Crysta',
